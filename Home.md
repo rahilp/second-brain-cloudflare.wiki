@@ -10,6 +10,10 @@ Welcome to the Second Brain wiki. Second Brain is a self-hosted MCP server on Cl
 - [Obsidian Plugin](Obsidian-Plugin) — install, configure, sync modes
 - [API Reference](API-Reference) — endpoint reference
 - [How It Works](How-It-Works) — semantic search, chunking, duplicate detection
+- [Web UI](Web-UI) — UI dashboard to manage your memories
+- [Frequently Asked Questions](Frequently-Asked-Questions)
+
+
 
 ## Quick links
 
