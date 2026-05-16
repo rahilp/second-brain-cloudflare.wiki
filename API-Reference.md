@@ -59,6 +59,58 @@ Blocked — near-exact duplicate:
 
 ---
 
+## POST /append
+
+Append new information to an existing entry. The original content is preserved and the update is added with a timestamp.
+
+**Request body:**
+
+```json
+{
+  "id": "existing-entry-uuid",
+  "addition": "New information to append"
+}
+```
+
+Both `id` and `addition` are required.
+
+**Responses:**
+
+Success:
+```json
+{
+  "ok": true,
+  "id": "existing-entry-uuid",
+  "message": "Update appended successfully with timestamp"
+}
+```
+
+Entry not found:
+```json
+{
+  "ok": false,
+  "error": "No entry found with ID: existing-entry-uuid"
+}
+```
+
+Append failed:
+```json
+{
+  "ok": false,
+  "error": "Append failed: <error details>"
+}
+```
+
+| Status | Meaning |
+|---|---|
+| `200 ok:true` | Update appended successfully |
+| `404 ok:false` | Entry not found |
+| `500 ok:false` | Append operation failed |
+| `400` | Missing or invalid `id` or `addition` |
+| `401` | Invalid auth token |
+
+---
+
 ## GET /list
 
 List recent entries in reverse chronological order.
