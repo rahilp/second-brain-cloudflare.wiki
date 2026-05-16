@@ -12,6 +12,30 @@ This is what separates Second Brain from a keyword search or tag system. You don
 
 ---
 
+## Time-decay reranking
+
+Semantic search alone has a weakness: stale memories can dominate retrieval when they're semantically similar. If you stored "Meeting Tuesday 2pm" a month ago and updated it to "Meeting moved to Wednesday 3pm" today, pure vector similarity might return the old version first.
+
+Time-decay reranking solves this by applying exponential decay to match scores based on age.
+
+**How it works:**
+- `recall` retrieves 3x more semantic matches than requested (e.g., top 15 for topK=5)
+- Each match's score is multiplied by a recency factor: `e^(-age / 7 days)`
+- Results are re-sorted by the adjusted score
+- Deduplication and final topK selection happen after reranking
+
+**Decay curve (7-day half-life):**
+- Fresh (today) → 100% of semantic score
+- 7 days old → 50%
+- 14 days old → 25%
+- 30 days old → ~6%
+
+The practical result: semantic search finds the right *topic*, time decay finds the right *version*. Old high-scoring matches can still surface if nothing recent is relevant, but fresh updates naturally win when the semantic scores are close.
+
+This is especially powerful with the `append` workflow — update chunks get fresh timestamps, so they automatically outrank the original when you query for current information.
+
+---
+
 ## Chunking
 
 The embedding model has a ~512 token limit. Anything longer gets truncated before embedding — meaning the tail of a long note is invisible to search. A single vector for a long multi-topic note also produces a diluted embedding that matches everything vaguely and nothing precisely.
