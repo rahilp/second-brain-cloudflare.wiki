@@ -16,12 +16,11 @@ Auth is handled client-side. Enter your auth token once and the browser stores i
 ## Three views
 
 ### Recall
-
 The main search view. Type a question, a topic, or a fragment of something you remember storing — the search runs semantic similarity against your full brain, not keyword matching.
 
 You don't need to remember how you phrased something. "payment drop-off" finds "users abandoning checkout." "what did I decide about hosting" finds your architecture note from three weeks ago.
 
-Results show the entry content, match score, tags, source, and timestamp. Each result has an **Append** button (to add an update) and a **Forget** button (to delete).
+Results are synthesized into a natural answer using Workers AI (Llama 3.3 70B) running on your own Cloudflare account — no external API keys required. Below the answer, a **Sources** toggle reveals the individual memories that were used, each with **Append** and **Forget** actions.
 
 ### Recent
 
