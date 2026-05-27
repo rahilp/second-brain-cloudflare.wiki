@@ -11,6 +11,7 @@ Welcome to the Second Brain wiki. Second Brain is a self-hosted MCP server on Cl
 - [API Reference](API-Reference) — endpoint reference
 - [How It Works](How-It-Works) — semantic search, chunking, duplicate detection
 - [Web UI](Web-UI) — UI dashboard to manage your memories
+- [How to Upgrade](How-to-Upgrade) — upgrade instructions for one-click and manual deployments
 - [Frequently Asked Questions](Frequently-Asked-Questions)
 
 
