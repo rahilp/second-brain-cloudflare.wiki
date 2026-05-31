@@ -4,6 +4,52 @@ The `/capture` endpoint accepts plain HTTP POST requests — no MCP required. Th
 
 ---
 
+## Browser extension
+
+The [second-brain-browser-extension](https://github.com/rahilp/second-brain-browser-extension) is the fastest way to capture from a browser. One click saves the current page; highlight text first to capture your selection alongside the source.
+
+### Install
+
+1. Clone or download the repo
+2. Go to `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder
+3. On first launch, the extension opens a setup page — enter your Worker URL and auth token and click **Save**
+
+### Usage
+
+- **Capture a page** — click the extension icon, optionally add a note, then click **Capture**
+- **Capture a highlight** — select text on the page first; the popup shows a "Highlighted" badge and includes your selection in the saved content
+- The extension calls `/capture` with `source: "extension"` and any `#hashtags` you include in the note are auto-extracted as tags
+
+---
+
+## CLI
+
+Install the CLI once and capture from any terminal session.
+
+```bash
+npm install -g second-brain-cf-cli
+```
+
+On first run, `brain` will prompt for your Worker URL and token.
+
+```bash
+# Store something
+brain remember "switched to pnpm for all new projects"
+
+# Recall by meaning
+brain recall "package manager decisions"
+
+# Browse recent entries
+brain list
+
+# Append to an existing entry
+brain append <id> "follow-up detail here"
+```
+
+Full command reference: [CLI repo](https://github.com/rahilp/second-brain-cf-cli)
+
+---
+
 ## Browser bookmarklet
 
 Create a bookmark and paste this as the URL. Replace `YOUR_WORKER_URL` and `YOUR_TOKEN` first.
