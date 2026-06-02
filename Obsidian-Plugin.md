@@ -1,5 +1,3 @@
-# Obsidian Plugin
-
 The Second Brain Sync plugin lets you sync Obsidian notes directly to your Second Brain. Search your brain from inside Obsidian via the sidebar panel.
 
 **Plugin repo:** [second-brain-obsidian-plugin](https://github.com/rahilp/second-brain-obsidian-plugin)
