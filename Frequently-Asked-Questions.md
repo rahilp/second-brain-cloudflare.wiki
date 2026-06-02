@@ -1,5 +1,3 @@
-# Frequently Asked Questions
-
 Common questions and honest answers about Second Brain.
 
 -----
