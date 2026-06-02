@@ -1,5 +1,3 @@
-# How to Upgrade
-
 Upgrading is just pulling the latest code and redeploying. No new environment variables needed (unless the release notes say otherwise).
 
 -----
