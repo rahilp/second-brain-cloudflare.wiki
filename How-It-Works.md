@@ -1,5 +1,3 @@
-# How It Works
-
 ## Semantic search
 
 Every entry is embedded using `bge-small-en-v1.5` via Cloudflare Workers AI — a model that converts text into 384 numbers representing its *meaning*. Those numbers are stored in a Vectorize index alongside the original text in D1.
