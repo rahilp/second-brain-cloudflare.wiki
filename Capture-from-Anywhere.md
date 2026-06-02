@@ -1,5 +1,3 @@
-# Capture from Anywhere
-
 The `/capture` endpoint accepts plain HTTP POST requests — no MCP required. This lets you get ideas in from anywhere: a browser, your phone, a script, a cron job.
 
 ---
