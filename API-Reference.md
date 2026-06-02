@@ -1,6 +1,4 @@
-# API Reference
-
-All endpoints require an `Authorization: Bearer YOUR_TOKEN` header except `/mcp` and CORS preflight.
+All endpoints require an `Authorization: Bearer YOUR_TOKEN` header except CORS preflight.
 
 ---
 
