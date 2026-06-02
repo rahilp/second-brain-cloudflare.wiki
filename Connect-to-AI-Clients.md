@@ -1,3 +1,5 @@
+> 🚨 Existing users: you'll need to redeploy and update your client configs to include the token. Existing connections without auth will now return 401.
+
 # Connect to AI Clients
 
 ## Claude Desktop
