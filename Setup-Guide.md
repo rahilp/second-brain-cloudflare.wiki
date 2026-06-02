@@ -1,5 +1,3 @@
-# Setup Guide
- 
 ## One-click deploy (recommended)
  
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/rahilp/second-brain-cloudflare)
