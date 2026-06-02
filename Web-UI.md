@@ -1,5 +1,3 @@
-# Web UI
-
 Every deployment includes a built-in dashboard — no extra setup, no separate service. Open your Worker URL in any browser to access it.
 
 ```
