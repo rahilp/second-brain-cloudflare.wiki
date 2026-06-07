@@ -25,7 +25,7 @@ The [second-brain-browser-extension](https://github.com/rahilp/second-brain-brow
 Install the CLI once and capture from any terminal session.
 
 ```bash
-npm install -g second-brain-cf-cli
+npm install -g second-brain-cli
 ```
 
 On first run, `brain` will prompt for your Worker URL and token.
