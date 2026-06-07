@@ -49,19 +49,24 @@ Chunking solves both problems by splitting long content into overlapping segment
 
 ---
 
-## Duplicate detection
+## Duplicate detection, contradictions, and smart merging
 
-Before storing, the first 500 characters of every entry are embedded and checked against existing vectors. Three outcomes:
+Before storing, the first 500 characters of every entry are embedded and checked against existing vectors — and an LLM call checks whether the new note contradicts or overlaps with an existing one. Several outcomes are possible:
 
-| Score | Outcome |
+| Outcome | What happens |
 |---|---|
-| 95% or higher | Blocked — near-exact duplicate, nothing stored, existing ID returned |
-| 85 to 95% | Flagged — stored with `duplicate-candidate` tag, match info in response |
-| Under 85% | Unique — stored normally |
+| **Blocked** (similarity ≥ 95%) | Near-exact duplicate — nothing stored, existing entry's ID returned |
+| **Merged** | The new note overlaps with an existing entry; the LLM combines them into one entry and re-embeds it — no new row is created |
+| **Replaced** | The new note supersedes an existing one outright; the existing entry's content is overwritten and re-embedded |
+| **Contradiction resolved** | The LLM detects the new note conflicts with an older one, deletes the outdated entry (and its vectors), and stores the new note tagged `contradiction-resolved` |
+| **Flagged** (similarity 85–95%) | Stored as a new entry tagged `duplicate-candidate`, with the matching entry's ID and score returned |
+| **Unique** (similarity < 85%) | Stored normally |
 
-This prevents the brain from filling up with repeated context — the same article saved twice from the bookmarklet, or Claude storing similar notes across multiple sessions.
+A few safeguards: high-importance memories (`importance_score >= 4`) are protected from being silently merged or replaced — they're flagged instead so nothing critical gets overwritten without your awareness.
 
-The check adds ~300ms to each capture since it requires an embed call before inserting.
+This prevents the brain from filling up with repeated or conflicting context — the same article saved twice from the bookmarklet, Claude storing similar notes across sessions, or "the meeting is Tuesday" sitting around after you've since said "actually it moved to Wednesday."
+
+The check adds ~300ms to each capture since it requires an embed call (and sometimes an LLM call) before inserting.
 
 ---
 
@@ -76,9 +81,13 @@ When information changes, `append` adds a timestamped update to an existing entr
 ## Architecture
 
 ```
-POST /capture  →  duplicate check  →  D1 insert  →  embed + chunk (background)
-GET  /list     →  D1 query
-GET+POST /mcp  →  MCP server  →  embed  →  Vectorize query  →  D1 lookup
+POST /capture  →  duplicate/contradiction check  →  D1 insert  →  embed + chunk (background)
+POST /append   →  D1 update (preserve + timestamp)  →  re-embed addition chunk
+POST /update   →  D1 overwrite  →  re-embed  →  delete old vectors
+GET  /list     →  D1 query (filterable by tag/after/before)
+GET  /recall   →  embed query  →  Vectorize search  →  time-decay rerank  →  D1 hydrate  →  LLM insight
+POST /forget   →  D1 delete  →  Vectorize cleanup
+GET+POST /mcp  →  MCP server  →  same shared logic as the REST routes above
 GET  /         →  web dashboard (static HTML)
 ```
 

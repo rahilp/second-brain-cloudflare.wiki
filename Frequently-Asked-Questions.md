@@ -54,11 +54,11 @@ Net effect for most conversations: neutral to slightly positive on context effic
 
 Real problem. If you store a decision and later change course without updating the memory, Claude might confidently surface the outdated version.
 
-The fix: use `append` when something changes rather than storing a new conflicting entry. Append adds to the existing entry with a timestamp, so the history is preserved and the most recent state is clear.
+The fix: use `append` when something changes rather than storing a new conflicting entry — it adds a timestamped update to the existing entry, so the history is preserved and the most recent state is clear. Use `update` instead if the old content should be replaced entirely rather than appended to.
 
 For anything that’s completely outdated, use `forget` to remove it entirely.
 
-Time decay reranking is on the roadmap — this will automatically deprioritize older memories in recall results so recent context surfaces first.
+You also don't need to manage this by hand in most cases — `recall` already applies **time-decay reranking**, which automatically deprioritizes older memories so the freshest relevant version surfaces first (see [How It Works](How-It-Works) for the details). `remember` also runs contradiction detection and smart merging, so storing an updated version of something often resolves the conflict for you automatically.
 
 -----
 
@@ -92,7 +92,7 @@ The Obsidian plugin syncs your vault notes directly to Second Brain, making them
 
 ## Is this production-ready?
 
-It’s stable for personal use. The setup requires some technical comfort — you need a Cloudflare account and basic familiarity with deploying Workers. Automating the schema and auth token setup is on the roadmap, which will make deployment genuinely one-click.
+It’s stable for personal use. The one-click **Deploy to Cloudflare** button provisions everything — D1, Vectorize, KV, and the schema — and prompts you to set your `AUTH_TOKEN` during deploy, so setup is genuinely one-click for most people. You'll still want basic familiarity with Cloudflare Workers if something needs troubleshooting.
 
 For production workloads with multiple users, you’d want to think carefully about the write policy and access controls. The current design is built for personal, single-user use.
 
@@ -100,6 +100,4 @@ For production workloads with multiple users, you’d want to think carefully ab
 
 ## How do I contribute or suggest features?
 
-Open a [Discussion](https://github.com/rahilp/second-brain-cloudflare/discussions) — not an Issue — for feature requests and ideas. Issues are for bugs with steps to reproduce.
-
-See the [Roadmap](ROADMAP.md) for what’s planned and what’s being considered.
+Open a [Discussion](https://github.com/rahilp/second-brain-cloudflare/discussions) — not an Issue — for feature requests and ideas. Issues are for bugs with steps to reproduce. Discussions is also where releases get announced and the roadmap gets shaped.
