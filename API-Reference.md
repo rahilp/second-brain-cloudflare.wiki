@@ -318,7 +318,7 @@ curl "https://<your-worker-url>/tags" -H "Authorization: Bearer YOUR_TOKEN"
 
 ## GET /stats
 
-Returns summary statistics about your second brain — entry count, average importance score, top tags, and tags that are candidates for digest synthesis (high-volume tags without a recent digest). No parameters.
+Returns summary statistics about your second brain — entry count, average importance score, top tags, and tags that are candidates for digest synthesis (tags with enough *compressible* entries and no recent digest; the `count` reflects only compression-eligible entries, not the tag's total). No parameters.
 
 ```bash
 curl "https://<your-worker-url>/stats" -H "Authorization: Bearer YOUR_TOKEN"
@@ -362,6 +362,8 @@ Streams an LLM-generated answer to a question, grounded in a set of memories you
 ## GET /digest
 
 Synthesizes a high-volume tag's entries into a single condensed summary entry (tagged `synthesized`), to keep `recall` results from being dominated by repetitive low-value notes. This is the same compression the nightly cron job runs automatically — `/digest` lets you trigger it on demand for a specific tag.
+
+Frequently-recalled, recent, high-importance, and contradiction-surviving memories are **protected** from compression — only genuinely low-signal entries are rolled up. See [How It Works → Semantic compression](How-It-Works#semantic-compression) for the exact eligibility rules.
 
 | Query param | Required? | Description |
 |---|---|---|

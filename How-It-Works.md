@@ -96,6 +96,20 @@ When information changes, `append` adds a timestamped update to an existing entr
 
 ---
 
+## Semantic compression
+
+High-volume tags accumulate dozens of small, repetitive notes that crowd out more useful memories in `recall`. A nightly cron job (and the on-demand `/digest` endpoint) compresses a tag's *compressible* entries into a single synthesized digest: the LLM writes one cohesive paragraph describing the current state of that area, stored as a new `synthesized` entry, and the source entries are tagged `rolled-up` (which also drops their recall weight to 0.4×).
+
+Not every memory is compressible. An entry is **protected** — kept whole and full-weight — when any of these hold:
+
+- **Important** — `importance_score >= 4`.
+- **Proven useful by recall** — recalled 2+ times, or recalled once and still under 60 days old.
+- **Battle-tested** — it has survived a contradiction (`contradiction_wins > 0`, see [Contradiction-aware scoring](#contradiction-aware-scoring)).
+
+This is an adaptive forgetting gate, inspired by Google's Titans research: how often a memory is actually used is a stronger signal of its value than how many entries happen to share its tag. Compression only ever folds away the genuinely low-signal notes — anything you keep returning to, or that has proven correct under conflict, stays.
+
+---
+
 ## Architecture
 
 ```
