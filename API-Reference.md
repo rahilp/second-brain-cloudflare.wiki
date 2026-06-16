@@ -64,16 +64,21 @@ Replaced an outdated existing entry:
 { "ok": true, "id": "existing-uuid", "action": "replaced", "message": "New memory replaced an outdated existing entry" }
 ```
 
-Resolved a contradiction (old conflicting entry deleted, new one stored and tagged `contradiction-resolved`):
+Resolved a contradiction (the conflicting entry is *deprecated* — dropped from recall but kept for audit — and the new note is stored tagged `contradiction-resolved`):
 ```json
-{ "ok": true, "id": "uuid-v4", "resolved_conflict": "deleted-entry-uuid", "reason": "The new note says the meeting moved to Wednesday, superseding the Tuesday entry." }
+{ "ok": true, "id": "uuid-v4", "resolved_conflict": "deprecated-entry-uuid", "reason": "The new note says the meeting moved to Wednesday, superseding the Tuesday entry." }
 ```
 
-> See [How It Works → Duplicate detection, contradictions, and smart merging](How-It-Works) for when each of these outcomes (`merged`/`replaced`/`contradiction`/`flagged`/`blocked`) gets triggered.
+Contradiction with a **canonical** entry — the canonical version is protected, so the new note is kept as a draft instead of overwriting it:
+```json
+{ "ok": true, "id": "uuid-v4", "status": "draft", "kept_canonical": "canonical-entry-uuid", "reason": "Conflicts with a confirmed canonical memory." }
+```
+
+> See [How It Works → Duplicate detection, contradictions, and smart merging](How-It-Works) for when each of these outcomes (`merged`/`replaced`/`contradiction`/`flagged`/`blocked`) gets triggered, and [Contradiction-aware scoring](How-It-Works#contradiction-aware-scoring) for how a contradiction's outcome affects future recall ranking.
 
 | Status | Meaning |
 |---|---|
-| `200 ok:true` | Stored, merged, replaced, or contradiction resolved |
+| `200 ok:true` | Stored, merged, replaced, contradiction resolved, or kept as a draft (canonical protected) |
 | `200 ok:false duplicate:true` | Blocked — near-exact duplicate |
 | `400` | Missing or invalid `content` |
 | `401` | Invalid auth token |
@@ -159,7 +164,7 @@ Returns a JSON array of entry objects (same filtering behavior as the `list_rece
 
 ## GET /recall
 
-Semantic search over your memories — vector search with time-decay reranking, chunk dedup, and an LLM-synthesized insight. Mirrors the `recall` MCP tool.
+Semantic search over your memories — vector search with reranking (recency, importance, and contradiction history), chunk dedup, and an LLM-synthesized insight. Mirrors the `recall` MCP tool. See [How It Works](How-It-Works) for how results are ranked.
 
 ```bash
 curl "https://<your-worker-url>/recall?query=what+did+I+decide+about+pricing&topK=5&tag=work" \
@@ -415,7 +420,7 @@ See [[Connect to AI Clients]] for client-specific setup instructions and config 
 | `remember` | `content`, `tags?` (array), `source?` | Store a note with duplicate detection |
 | `append` | `id`, `addition` | Append new info to an existing entry, preserving the original |
 | `update` | `id`, `content` | Replace an entry's full content (overwrites, re-embeds) |
-| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms) | Semantic search with chunk deduplication and time-decay reranking |
+| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms) | Semantic search with chunk deduplication and reranking (recency + importance + contradiction history) |
 | `list_recent` | `n?` (default `10`, max `50`), `tag?`, `after?` (Unix ms), `before?` (Unix ms) | Chronological listing |
 | `forget` | `id` | Delete entry and all chunks from D1 and Vectorize |
 

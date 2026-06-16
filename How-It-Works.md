@@ -32,6 +32,8 @@ The practical result: semantic search finds the right *topic*, time decay finds 
 
 This is especially powerful with the `append` workflow — update chunks get fresh timestamps, so they automatically outrank the original when you query for current information.
 
+Recency is the primary lever, but it isn't the only one. The final ranking also factors in how often an entry has been recalled, its importance score, and its contradiction track record (see [Contradiction-aware scoring](#contradiction-aware-scoring) below).
+
 ---
 
 ## Chunking
@@ -58,15 +60,31 @@ Before storing, the first 500 characters of every entry are embedded and checked
 | **Blocked** (similarity ≥ 95%) | Near-exact duplicate — nothing stored, existing entry's ID returned |
 | **Merged** | The new note overlaps with an existing entry; the LLM combines them into one entry and re-embeds it — no new row is created |
 | **Replaced** | The new note supersedes an existing one outright; the existing entry's content is overwritten and re-embedded |
-| **Contradiction resolved** | The LLM detects the new note conflicts with an older one, deletes the outdated entry (and its vectors), and stores the new note tagged `contradiction-resolved` |
+| **Contradiction resolved** | The LLM detects the new note conflicts with an older one. The outdated entry is *deprecated* — its vectors are deleted so it drops out of recall, but the row is kept for audit — and the new note is stored tagged `contradiction-resolved`. If the older entry is **canonical**, it's protected instead: the canonical entry stays and the new note is demoted to a `draft`. |
 | **Flagged** (similarity 85–95%) | Stored as a new entry tagged `duplicate-candidate`, with the matching entry's ID and score returned |
 | **Unique** (similarity < 85%) | Stored normally |
 
-A few safeguards: high-importance memories (`importance_score >= 4`) are protected from being silently merged or replaced — they're flagged instead so nothing critical gets overwritten without your awareness.
+A few safeguards: high-importance memories (`importance_score >= 4`) are protected from being silently merged or replaced — they're flagged instead so nothing critical gets overwritten without your awareness. Memories you've marked **canonical** get the same protection in a contradiction: the canonical version always wins, and the conflicting newcomer is kept as a `draft` rather than overwriting it.
 
 This prevents the brain from filling up with repeated or conflicting context — the same article saved twice from the bookmarklet, Claude storing similar notes across sessions, or "the meeting is Tuesday" sitting around after you've since said "actually it moved to Wednesday."
 
 The check adds ~300ms to each capture since it requires an embed call (and sometimes an LLM call) before inserting.
+
+---
+
+## Contradiction-aware scoring
+
+Contradictions aren't just resolved once and forgotten — their outcomes feed back into how memories rank in future searches. The idea is loosely inspired by the "surprise" signal in Google's Titans research: a memory that keeps surviving challenges is more trustworthy than one that keeps getting overturned.
+
+Every resolved contradiction records two things — a **win** for the memory that survived, and a **loss** for the one that didn't (stored in `contradiction_wins` / `contradiction_losses` columns on each entry). Each contradiction credits exactly one win and one loss.
+
+At `recall` time, this history nudges a memory's *effective* importance:
+
+- A memory that has survived contradictions — for example a canonical fact that repeatedly beat conflicting newcomers — gets a small ranking **boost**. It's battle-tested.
+- A memory that has lost contradictions — for example a draft that conflicted with a canonical entry — gets a small **penalty**.
+- The effect has **diminishing returns** (the fifth contradiction moves the needle far less than the first) and is **bounded**, so contradiction history nudges ranking without ever overpowering semantic relevance or recency.
+
+This is derived at search time from the win/loss counts — the memory's original importance score is never overwritten, and entries that have never been in a contradiction rank exactly as they did before. The two columns are added automatically on your next deploy; no manual migration is needed.
 
 ---
 
