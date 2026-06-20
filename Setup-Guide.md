@@ -1,5 +1,3 @@
-# Setup Guide
-
 Second Brain can be deployed using Cloudflare's one-click installer or from a local clone. One-click deployment is recommended for most users.
 
 ## One-click deployment
