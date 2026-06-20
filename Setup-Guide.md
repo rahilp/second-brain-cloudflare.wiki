@@ -1,136 +1,270 @@
-## One-click deploy (recommended)
- 
+<html><head></head><body><h1>Setup Guide</h1><p>The recommended setup uses Cloudflare's one-click deployment. It provisions the required resources and deploys Second Brain automatically.</p><h2>One-click deployment</h2><p><a href="https://deploy.workers.cloudflare.com/?url=https://github.com/rahilp/second-brain-cloudflare"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy to Cloudflare"></a></p><p>Click the button above to begin.</p><p>Cloudflare will:</p><ul><li><p>Fork the repository into your GitHub account</p></li><li><p>Create the D1 database</p></li><li><p>Create the Vectorize index</p></li><li><p>Create the OAuth KV namespace</p></li><li><p>Prompt you for the required configuration values</p></li><li><p>Deploy the Worker</p></li></ul><h3>Before you deploy</h3><p>Create an authentication token. This token acts as the password for your Second Brain.</p><p>A randomly generated token is recommended:</p><pre><code class="language-bash">openssl rand -base64 32
+</code></pre><p>You may also use a memorable phrase, such as:</p><pre><code class="language-text">coffee-lover-2026
+</code></pre><p>Store the token somewhere secure. You will need it to authorize AI clients, test the deployment, and regain access later.</p><h3>Deployment values</h3><p>When Cloudflare displays the configuration form, enter these values exactly:</p>
+FIELD | VALUE
+-- | --
+AUTH_TOKEN | The token you created above
+DIMENSION | 384
+METRIC | cosine
+
+<p>An index created with different dimensions or a different metric will not work correctly with the configured embedding model.</p><h3>Worker URL not found</h3><p>Open the Cloudflare dashboard and go to:</p><p><strong>Workers &amp; Pages → second-brain</strong></p><p>The Worker URL appears near the top of the deployment page.</p></body></html># Setup Guide
+
+The recommended setup uses Cloudflare's one-click deployment. It provisions the required resources and deploys Second Brain automatically.
+
+## One-click deployment
+
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/rahilp/second-brain-cloudflare)
- 
-Click the Deploy to Cloudflare button in the README. Cloudflare will:
-- Fork the repo into your GitHub account
-- Provision a D1 database and Vectorize index
-- Prompt you to set an AUTH_TOKEN
-- Deploy the Worker automatically
-### During deployment
- 
-When you click Deploy, you'll see a configuration form. The only required input is:
- 
-**AUTH_TOKEN** — Choose one of these options:
-- **Simple:** Use a memorable phrase like `coffee-lover-2026`
-- **Secure:** Open your terminal, run `openssl rand -base64 32`, and paste the result
-- **Online:** Use [this generator](https://www.browserling.com/tools/random-string) (opens in new tab)
-**Save your token!** You'll need it multiple times to connect AI clients.
- 
-### After deployment
- 
-Find your Worker URL in Cloudflare Dashboard → Workers & Pages → `second-brain`. It looks like `https://second-brain.<your-subdomain>.workers.dev`.
- 
-**That's it!** The database schema auto-creates on your first request. No manual SQL or secret commands needed.
- 
-### Test it
- 
+
+Click the button above to begin.
+
+Cloudflare will:
+
+* Fork the repository into your GitHub account
+* Create the D1 database
+* Create the Vectorize index
+* Create the OAuth KV namespace
+* Prompt you for the required configuration values
+* Deploy the Worker
+
+### Before you deploy
+
+Create an authentication token. This token acts as the password for your Second Brain.
+
+A randomly generated token is recommended:
+
 ```bash
-# Use the token you chose during deployment
-curl -X POST https://<your-worker-url>/capture \
-  -H "Authorization: Bearer coffee-lover-2026" \
-  -H "Content-Type: application/json" \
-  -d '{"content": "second brain is working", "source": "test"}'
-# → {"ok":true,"id":"..."}
+openssl rand -base64 32
 ```
- 
-Then open `https://<your-worker-url>/` to access the dashboard.
- 
----
- 
-<details>
-<summary><strong>Manual setup (advanced)</strong></summary>
-If you prefer to deploy from a local clone or need more control:
- 
-### Prerequisites
-- Node.js 18+
-- A [Cloudflare account](https://dash.cloudflare.com/sign-up) (free tier works)
-- Wrangler CLI (installed via `npm install`)
-### Steps
- 
+
+You may also use a memorable phrase, such as:
+
+```text
+coffee-lover-2026
+```
+
+Store the token somewhere secure. You will need it to authorize AI clients, test the deployment, and regain access later.
+
+### Deployment values
+
+When Cloudflare displays the configuration form, enter these values exactly:
+
+| FIELD      | VALUE                       |
+| ---------- | --------------------------- |
+| AUTH_TOKEN | The token you created above |
+| DIMENSION  | `384`                       |
+| METRIC     | `cosine`                    |
+
+> [!IMPORTANT]
+> Keep `DIMENSION` set to `384` and `METRIC` set to `cosine`. These values must match the embedding model used by Second Brain.
+
+Continue through the Cloudflare deployment prompts. The remaining resources will be provisioned automatically.
+
+## After deployment
+
+### Find your Worker URL
+
+In the Cloudflare dashboard, open:
+
+**Workers & Pages → second-brain**
+
+Your Worker URL will look similar to:
+
+```text
+https://second-brain.your-subdomain.workers.dev
+```
+
+Copy this URL. You will use it when connecting AI clients.
+
+### Open the dashboard
+
+Visit your Worker URL in a browser:
+
+```text
+https://YOUR-WORKER-URL
+```
+
+The database schema is created automatically on the first request. You do not need to run SQL commands or apply a migration manually.
+
+### Test the deployment
+
+Replace `YOUR-WORKER-URL` and `YOUR-AUTH-TOKEN` with your own values:
+
 ```bash
-# 1. Clone and install
+curl -X POST https://YOUR-WORKER-URL/capture \
+  -H "Authorization: Bearer YOUR-AUTH-TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"content":"second brain is working","source":"test"}'
+```
+
+A successful response will look like:
+
+```json
+{"ok":true,"id":"..."}
+```
+
+Your Second Brain is now deployed. Continue to the [[Connect to AI Clients](https://chatgpt.com/wiki/Connect-to-AI-Clients)](../../wiki/Connect-to-AI-Clients) guide to connect ChatGPT, Claude, Claude Code, Codex, and other MCP clients.
+
+<details>
+<summary><strong>Manual setup</strong></summary>
+
+Use manual setup when you want to deploy from a local clone or need more control over the Cloudflare resources.
+
+### Prerequisites
+
+* Node.js 18 or newer
+* A [[Cloudflare account](https://dash.cloudflare.com/sign-up)](https://dash.cloudflare.com/sign-up)
+* Git
+* npm
+
+The Cloudflare free tier is sufficient for personal use.
+
+### 1. Clone and install
+
+```bash
 git clone https://github.com/rahilp/second-brain-cloudflare.git
 cd second-brain-cloudflare
 npm install
- 
-# 2. Authenticate with Cloudflare
+```
+
+### 2. Authenticate with Cloudflare
+
+```bash
 npx wrangler login
- 
-# 3. Create the D1 database
+```
+
+### 3. Create the D1 database
+
+```bash
 npm run db:create
-# Copy the database_id from the output and paste it into wrangler.toml
- 
-# 4. Create the Vectorize index
+```
+
+Copy the generated database ID into the D1 binding in your Wrangler configuration file.
+
+### 4. Create the Vectorize index
+
+```bash
 npm run vectors:create
- 
-# 5. Set your auth token (schema will auto-create on first request)
-openssl rand -base64 32  # Save this token!
+```
+
+The Vectorize index must use:
+
+| SETTING    | VALUE    |
+| ---------- | -------- |
+| Dimensions | `384`    |
+| Metric     | `cosine` |
+
+### 5. Set the authentication token
+
+Generate a token:
+
+```bash
+openssl rand -base64 32
+```
+
+Save the generated value, then store it as a Cloudflare secret:
+
+```bash
 npx wrangler secret put AUTH_TOKEN
- 
-# 6. Deploy
+```
+
+Paste the generated token when prompted.
+
+### 6. Deploy
+
+```bash
 npm run deploy
 ```
- 
-**Note:** You no longer need to manually run the schema migration. The Worker will auto-create the table and indexes on first request.
- 
+
+The database schema and indexes are created automatically on the first request.
+
 ### Useful scripts
- 
-| Script | Description |
-|---|---|
-| `npm run dev` | Start local dev server |
-| `npm run deploy` | Deploy to Cloudflare |
-| `npm run db:create` | Create the D1 database |
-| `npm run db:migrate` | Run schema against local D1 (optional) |
-| `npm run db:migrate:remote` | Run schema against remote D1 (optional) |
-| `npm run vectors:create` | Create the Vectorize index |
- 
+
+| SCRIPT                      | DESCRIPTION                                |
+| --------------------------- | ------------------------------------------ |
+| `npm run dev`               | Start the local development server         |
+| `npm run deploy`            | Deploy the Worker to Cloudflare            |
+| `npm run db:create`         | Create the D1 database                     |
+| `npm run db:migrate`        | Apply the schema to local D1               |
+| `npm run db:migrate:remote` | Apply the schema to the remote D1 database |
+| `npm run vectors:create`    | Create the Vectorize index                 |
+
 </details>
----
- 
+
 <details>
 <summary><strong>Local development</strong></summary>
+
+Start the local Worker:
+
 ```bash
 npm run dev
 ```
- 
-The schema will auto-create on your first request to the local Worker.
- 
-Vectorize and Workers AI are only available remotely. Embedding calls will fail gracefully during local development — entries will still be stored in D1 without vectors.
- 
-To test against your live remote resources:
- 
+
+The database schema will be created on the first request.
+
+Cloudflare Vectorize and Workers AI are remote services. During fully local development, embedding requests may be unavailable. Entries will still be stored in D1, but semantic search will require the remote services.
+
+To run the Worker against remote Cloudflare resources:
+
 ```bash
 npx wrangler dev --remote
 ```
- 
+
 </details>
----
- 
+
 <details>
 <summary><strong>Troubleshooting</strong></summary>
-### "Unauthorized" error
- 
-Make sure you're using the correct AUTH_TOKEN. If you forgot it:
-1. Go to Cloudflare Dashboard → Workers & Pages → `second-brain` → Settings → Variables
-2. Delete the old AUTH_TOKEN secret
-3. Add a new one with your desired token
+
+### Unauthorized response
+
+An `Unauthorized` response usually means the supplied token does not match the `AUTH_TOKEN` configured for the Worker.
+
+Confirm that your request includes:
+
+```http
+Authorization: Bearer YOUR-AUTH-TOKEN
+```
+
+To replace the token for a one-click deployment:
+
+1. Open the Cloudflare dashboard.
+2. Go to **Workers & Pages → second-brain**.
+3. Open **Settings → Variables and Secrets**.
+4. Edit or replace `AUTH_TOKEN`.
+5. Redeploy the Worker if Cloudflare prompts you to do so.
+
+To replace the token from a local project:
+
+```bash
+npx wrangler secret put AUTH_TOKEN
+```
+
 ### Database table not found
- 
-The table should auto-create on first request. If you're getting errors, you can manually create it:
- 
+
+The database schema should be created automatically on the first request.
+
+To apply it manually:
+
 ```bash
 npm run db:migrate:remote
 ```
- 
-### Need to reset your token
- 
-```bash
-# For manual setup users
-npx wrangler secret put AUTH_TOKEN
- 
-# For Deploy button users
-# Go to Cloudflare Dashboard → Workers → Settings → Variables → Edit AUTH_TOKEN
-```
- 
+
+### Semantic search is not working
+
+Confirm that the Vectorize index was created with these settings:
+
+| SETTING    | VALUE    |
+| ---------- | -------- |
+| Dimensions | `384`    |
+| Metric     | `cosine` |
+
+An index created with different dimensions or a different metric will not work correctly with the configured embedding model.
+
+### Worker URL not found
+
+Open the Cloudflare dashboard and go to:
+
+**Workers & Pages → second-brain**
+
+The Worker URL appears near the top of the deployment page.
+
 </details>
