@@ -1,102 +1,54 @@
-Upgrading is just pulling the latest code and redeploying. No new environment variables needed (unless the release notes say otherwise).
+# How to Upgrade
 
------
+Upgrading Second Brain is simple: **pull the latest code and redeploy.** You do **not** need to run any database migrations by hand — the Worker migrates its own schema automatically on the first request after each deploy.
 
-## Which setup do you have?
+> No new environment variables are needed unless a release note says otherwise.
 
-Not sure? Here’s how to tell:
+---
 
-- **One-click deploy** – You clicked a “Deploy to Cloudflare” button in the README to get started
-- **Manual deploy** – You cloned or forked the repo yourself and ran commands in a terminal
+## One-Click Deploy (recommended)
 
------
+If you deployed with the "Deploy to Cloudflare" button:
 
-## If you used the one-click “Deploy to Cloudflare” button
+1. Open your fork at `github.com/YOUR-USERNAME/second-brain-cloudflare`.
+2. Click **Sync fork → Update branch**. This pulls the latest release and triggers an automatic redeploy.
+3. Done. The first request after deploy applies any schema changes for you.
 
-**Step 1: Go to your repo on GitHub**
+To confirm it deployed: **Workers & Pages → your Worker → Deployments** should show a recent timestamp.
 
-It will be at `github.com/YOUR-USERNAME/second-brain-cloudflare` (whatever name you gave it during setup).
+---
 
-**Step 2: Sync with the latest version**
+## Manual Deploy (fork + terminal)
 
-1. On your repo’s main page, look for the **“Sync fork”** button (it appears when your copy is behind the original)
-1. Click it, then click **“Update branch”**
-
-**Step 3: Run database migrations**
-
-Some versions add new columns to the database. Run these in the [Cloudflare D1 console](https://dash.cloudflare.com) to make sure your database is up to date:
-
-1. Go to **Workers & Pages** in the left sidebar
-1. Click **D1** in the left sidebar
-1. Select your second-brain database
-1. Click the **Console** tab and run each of the following, one at a time (ignore “duplicate column” errors – that just means you already have it):
-
-```sql
-ALTER TABLE entries ADD COLUMN vector_ids TEXT NOT NULL DEFAULT '[]';
-ALTER TABLE entries ADD COLUMN recall_count INTEGER DEFAULT 0;
-ALTER TABLE entries ADD COLUMN importance_score INTEGER DEFAULT 0;
-```
-
-**Step 4: Verify the deployment**
-
-1. Go to **Workers & Pages** in the left sidebar
-1. Click on your Worker
-1. Check the **Deployments** tab – you should see a new deployment at the top with a recent timestamp
-
-If the deployment shows an error, check the build logs on that same page for details.
-
------
-
-## If you used the manual deploy (fork + terminal)
-
-**Step 1: Pull the latest changes**
+If you deploy from your machine:
 
 ```bash
-git pull upstream main
-```
-
-If you haven’t set up the upstream remote yet, run this first:
-
-```bash
+# One-time: add the upstream remote if you haven't already
 git remote add upstream https://github.com/rahilp/second-brain-cloudflare.git
-```
 
-Then retry the `git pull` command above.
-
-**Step 2: Install dependencies**
-
-```bash
+git pull upstream main
 npm install
+npm run deploy
 ```
 
-**Step 3: Run database migrations**
+That's it. Send a test recall or open your web UI to confirm everything works.
 
-Some versions add new columns to the database. Run these via Wrangler to make sure your database is up to date (ignore “duplicate column” errors – that just means you already have it):
+---
 
-```bash
-npx wrangler d1 execute second-brain --command "ALTER TABLE entries ADD COLUMN vector_ids TEXT NOT NULL DEFAULT '[]'"
-npx wrangler d1 execute second-brain --command "ALTER TABLE entries ADD COLUMN recall_count INTEGER DEFAULT 0"
-npx wrangler d1 execute second-brain --command "ALTER TABLE entries ADD COLUMN importance_score INTEGER DEFAULT 0"
-```
+## What about database migrations?
 
-Replace `second-brain` with your actual D1 database name if you named it something different during setup.
+**You don't need to run them manually.** The Worker calls `initializeDatabase()` on the first request after every deploy. It creates the table if it's missing and adds any new columns idempotently — already-present columns are skipped safely. So an upgrade just needs a redeploy; the schema catches up on its own.
 
-**Step 4: Redeploy**
+(If you're setting up a brand-new database from the terminal, `npm run db:migrate:remote` still initializes it — but that's for first-time setup, not upgrades.)
 
-```bash
-npx wrangler deploy
-```
+---
 
-**Step 5: Verify**
+## Troubleshooting
 
-Open your web UI or send a test `recall` from Claude. If it responds normally, you’re good.
+If something looks off after an upgrade:
 
------
+- Give it one request — the schema migration runs on the first request after deploy.
+- Confirm the deploy actually landed (Deployments tab shows a recent timestamp).
+- Check the **release notes** for the version you're moving to in case it calls out anything special.
 
-## Something went wrong?
-
-Open an issue at [github.com/rahilp/second-brain-cloudflare/issues](https://github.com/rahilp/second-brain-cloudflare/issues) and include:
-
-- Which upgrade method you used
-- The error message you saw
-- Which version you were on and which you upgraded to
+Still stuck? [Open an issue](https://github.com/rahilp/second-brain-cloudflare/issues) with your upgrade method, the error message, and which version you upgraded from and to.
