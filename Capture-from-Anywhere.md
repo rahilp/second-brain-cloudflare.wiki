@@ -130,3 +130,9 @@ Save any link or article directly from Safari or any app via the share sheet.
 ## Back tap (bonus)
 
 Go to Settings → Accessibility → Touch → Back Tap → Double Tap → select **Brain Dump**. Two taps on the back of your phone starts voice capture instantly.
+
+---
+
+## Notion
+
+Want whole Notion pages in your brain rather than one-off notes? The **[Notion Integration](Notion-Integration)** mirrors any page you share with it into memory and keeps it synced as you edit it in Notion.
