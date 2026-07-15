@@ -1,6 +1,50 @@
-Second Brain can be deployed using Cloudflare's one-click installer or from a local clone. One-click deployment is recommended for most users.
+Second Brain can be set up three ways. The **desktop app** is the easiest — it does everything for you with no terminal. The **one-click Cloudflare** button and **manual install** are for people who'd rather deploy the Worker themselves.
+
+- [Desktop app](#desktop-app-recommended) — recommended, no technical steps
+- [One-click Cloudflare deployment](#one-click-deployment)
+- [Manual installation](#manual-installation)
+
+## Desktop app (recommended)
+
+The desktop app is the easiest way to set up Second Brain. It creates your Second Brain in your own Cloudflare account and connects your AI tools for you — no terminal, no git, and no configuration values to copy.
+
+### 1. Download
+
+Download the latest release for your computer:
+
+- **Mac** (Apple Silicon and Intel): `Second Brain_<version>_universal.dmg`
+- **Windows**: `Second Brain_<version>_x64-setup.exe`
+
+[⬇ Download the desktop app](https://github.com/rahilp/second-brain-cloudflare/releases/latest)
+
+### 2. Install
+
+**Mac** — Open the `.dmg`, drag **Second Brain** into your Applications folder, then open it. The Mac build is signed and notarized by Apple, so it opens with no security warnings.
+
+**Windows** — Run the downloaded `.exe`. The Windows build is not yet code-signed, so Windows may show a SmartScreen "Windows protected your PC" notice on first launch — click **More info**, then **Run anyway**. (Windows code signing is in progress.)
+
+### 3. Set up (about two minutes)
+
+Open the app and follow the on-screen steps:
+
+1. **Choose a password.** This is the key to your Second Brain — keep it somewhere safe. You'll need it to connect new tools later and to set up other computers.
+2. **Sign in to Cloudflare,** or create a free account in the same window.
+3. The app **builds your Second Brain** in your own private Cloudflare account and **connects your AI tools** for you — one-click for Claude Code and Cursor, and copy-and-paste for ChatGPT and Claude on the web.
+4. It shows your two links to keep: your **Second Brain address** (your dashboard) and your **AI connection link** (`…/mcp`).
+
+Because the app connects your AI tools during setup, you can skip the [Connect your AI clients](#connect-your-ai-clients) section below — that step is only needed for the one-click and manual methods.
+
+### Already have a Second Brain?
+
+Setting up a new computer, or already deployed with the Cloudflare button? On the welcome screen choose **"Already have a Second Brain?"** and enter your address and password. The app connects that computer without changing or re-deploying anything.
+
+### Every launch after setup
+
+The app opens straight into your dashboard, already signed in. Your two links are always available from the menu bar or tray under **Connection details**. **Log out** (in the Connections menu, or the Connection details window) forgets only that computer — your Second Brain and its memories stay safe, and you can reconnect anytime.
 
 ## One-click deployment
+
+Deploy the Worker into your own Cloudflare account with a single button. Use this if you'd rather set it up yourself instead of using the app.
 
 Before clicking the button, generate a secure authentication token:
 
@@ -37,7 +81,7 @@ No manual SQL or Cloudflare resource setup is required. Once deployment complete
 
 ## Manual installation
 
-Use this path if you want to deploy from a local clone, customize the configuration, or manage Cloudflare resources yourself.
+For developers who want full control. Use this path if you want to deploy from a local clone, customize the configuration, or manage Cloudflare resources yourself.
 
 ### Prerequisites
 
@@ -142,6 +186,8 @@ npm run deploy
 The database schema and indexes are created automatically on the first request. No migration step is required.
 
 ## After deployment
+
+The steps below apply to the **one-click** and **manual** methods. If you used the desktop app, it already found your Worker URL, tested the deployment, and connected your AI tools for you — you're done.
 
 ### Find your Worker URL
 

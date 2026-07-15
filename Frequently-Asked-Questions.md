@@ -92,7 +92,7 @@ The Obsidian plugin syncs your vault notes directly to Second Brain, making them
 
 ## Is this production-ready?
 
-It’s stable for personal use. The one-click **Deploy to Cloudflare** button provisions everything — D1, Vectorize, KV, and the schema — and prompts you to set your `AUTH_TOKEN` during deploy, so setup is genuinely one-click for most people. You'll still want basic familiarity with Cloudflare Workers if something needs troubleshooting.
+It’s stable for personal use. The [desktop app](https://github.com/rahilp/second-brain-cloudflare/releases/latest) sets everything up for you with no technical steps, and the one-click **Deploy to Cloudflare** button provisions everything — D1, Vectorize, KV, and the schema — and prompts you to set your `AUTH_TOKEN` during deploy. You'll still want basic familiarity with Cloudflare Workers if something needs troubleshooting.
 
 For production workloads with multiple users, you’d want to think carefully about the write policy and access controls. The current design is built for personal, single-user use.
 

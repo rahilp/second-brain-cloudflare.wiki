@@ -2,9 +2,11 @@
 
 Welcome to the Second Brain wiki. Second Brain is a self-hosted MCP server on Cloudflare Workers that gives every AI tool you use a shared, searchable memory layer.
 
+The easiest way to get started is the [desktop app](https://github.com/rahilp/second-brain-cloudflare/releases/latest) — download it for Mac or Windows and it sets everything up for you in about two minutes, no terminal required. See the [Setup Guide](Setup-Guide) for that and the two do-it-yourself methods.
+
 ## Pages
 
-- [Setup Guide](Setup-Guide) — deploy, schema, auth token, manual setup
+- [Setup Guide](Setup-Guide) — desktop app, one-click Cloudflare deploy, and manual setup
 - [Connect to AI Clients](Connect-to-AI-Clients) — Claude Desktop, Claude Code, claude.ai, iOS
 - [Capture from Anywhere](Capture-from-Anywhere) — bookmarklet, iOS Shortcuts, share sheet
 - [Notion Integration](Notion-Integration) — mirror shared Notion pages into memory
@@ -19,6 +21,7 @@ Welcome to the Second Brain wiki. Second Brain is a self-hosted MCP server on Cl
 
 ## Quick links
 
+- [Download the desktop app](https://github.com/rahilp/second-brain-cloudflare/releases/latest)
 - [GitHub repo](https://github.com/rahilp/second-brain-cloudflare)
 - [Deploy to Cloudflare](https://deploy.workers.cloudflare.com/?url=https://github.com/rahilp/second-brain-cloudflare)
 - [Discussions](https://github.com/rahilp/second-brain-cloudflare/discussions)
