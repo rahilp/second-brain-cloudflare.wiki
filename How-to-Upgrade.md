@@ -1,20 +1,51 @@
 # How to Upgrade
 
-Upgrading Second Brain is simple: **pull the latest code and redeploy.** You do **not** need to run any database migrations by hand — the Worker migrates its own schema automatically on the first request after each deploy.
+Upgrading Second Brain is simple: **get the latest Worker deployed.** You do **not** need to run any database migrations by hand — the Worker migrates its own schema automatically on the first request after each deploy.
 
 > No new environment variables are needed unless a release note says otherwise.
 
+Whichever way you upgrade, your memories, password, and connected tools are preserved — an upgrade only replaces the Worker code.
+
 ---
 
-## One-Click Deploy (recommended)
+## Desktop app (easiest — works however you originally deployed)
 
-If you deployed with the "Deploy to Cloudflare" button:
+The [desktop app](https://github.com/rahilp/second-brain-cloudflare/releases/latest) can upgrade any Second Brain on a `.workers.dev` address, including ones set up with the one-click button or manually.
 
-1. Open your fork at `github.com/YOUR-USERNAME/second-brain-cloudflare`.
-2. Click **Sync fork → Update branch**. This pulls the latest release and triggers an automatic redeploy.
-3. Done. The first request after deploy applies any schema changes for you.
+**If you already use the app:** it checks your deployed version on launch and offers the upgrade automatically — accept the prompt, sign in to Cloudflare when asked, done.
 
-To confirm it deployed: **Workers & Pages → your Worker → Deployments** should show a recent timestamp.
+**If you don't have the app yet:**
+
+1. [Download it](https://github.com/rahilp/second-brain-cloudflare/releases/latest) and open it.
+2. Choose **"Already have a Second Brain?"** and enter your brain's address and password. This doesn't touch your Cloudflare account — it just connects the app.
+3. The app notices your deployed Worker is behind the version it ships with and offers to update it. Accept, sign in to Cloudflare once in the browser window that opens, and the app redeploys the Worker in place.
+
+If your brain is behind a **custom domain** (not `.workers.dev`), the app can't auto-locate the account — use one of the git methods below instead.
+
+> **Note for one-click deployers:** the app updates the Worker directly, so the copy of the repo in your GitHub account stays on the old version. That's harmless — but if you later push a change to that repo, Cloudflare will rebuild from it and roll the Worker back. If you actively use your repo, keep it synced too (next section).
+
+---
+
+## One-Click Deploy
+
+The "Deploy to Cloudflare" button creates a **standalone copy** of this repo in your GitHub account — not a fork — so GitHub's "Sync fork" button won't appear. To pull in the latest release, add this repo as a remote and merge:
+
+```bash
+# Clone the repo the deploy button created in your account
+git clone https://github.com/YOUR-USERNAME/second-brain.git
+cd second-brain
+
+# One-time: add this repo as the upstream remote
+git remote add upstream https://github.com/rahilp/second-brain-cloudflare.git
+
+git fetch upstream
+git merge upstream/main
+git push
+```
+
+The push triggers Cloudflare's connected build, which redeploys the Worker automatically. To confirm: **Workers & Pages → your Worker → Deployments** should show a recent timestamp.
+
+(No terminal handy? The desktop app above upgrades the deployed Worker without touching git.)
 
 ---
 
