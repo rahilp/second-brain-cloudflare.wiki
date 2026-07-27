@@ -18,6 +18,8 @@ This appends the global system instructions to `~/.claude/CLAUDE.md` and `~/.cod
 
 On first use, each client opens your browser to the worker's hosted login page; enter your `AUTH_TOKEN` there to complete the one-time OAuth handshake. (If you connect both clients in the same browser session, you may only be asked once.)
 
+> 💡 Your `AUTH_TOKEN` is the password you chose when you set up Second Brain. The dashboard also calls it your "bearer token"; it is the same one value everywhere.
+
 The script is safe to re-run — it detects existing instruction blocks (including ones you pasted manually following the steps below) and existing MCP registrations, and skips them rather than duplicating.
 
 ---

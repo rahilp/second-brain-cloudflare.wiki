@@ -54,6 +54,8 @@ openssl rand -base64 32
 
 Save the token somewhere secure. You will need it to authorize AI clients and test your deployment.
 
+This `AUTH_TOKEN` is the one credential every client uses to connect. Some surfaces call it your "bearer token" and the desktop app calls it your "password"; they all mean this same value.
+
 Keep these values handy when Cloudflare displays the configuration form:
 
 | FIELD      | VALUE                     |
