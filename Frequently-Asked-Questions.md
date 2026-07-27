@@ -98,6 +98,26 @@ For production workloads with multiple users, you’d want to think carefully ab
 
 -----
 
+## What is my bearer token (auth token)?
+
+It is the password you chose when you set up Second Brain. There is no separate token to generate: the password you picked at setup is your bearer token, and it is the same value everywhere. The desktop app and installer call it your "password," while the web dashboard and client setup call it your "bearer token" or "auth token" (`AUTH_TOKEN`). They all mean the same one value.
+
+When a client connects, it sends this value in the `Authorization: Bearer <token>` header. Paste the same password into every tool you connect.
+
+To find it again, open the desktop app and look under Connection details, or check the confirmation email you sent yourself at setup. To change it, update the `AUTH_TOKEN` on your Worker and re-point your clients; changing it disconnects every client until each one uses the new value.
+
+-----
+
+## Do my devices sync? How does multi-device work?
+
+There is nothing to sync. You run one Worker in your own Cloudflare account, and every install (the desktop app, CLI, browser extension, Obsidian plugin, and each AI client) is a client pointed at that same Worker. Think of it as one house with many doors: the memory lives in one place, and every app is a door into it.
+
+So when you save something on your laptop and later recall it on your phone or in a different tool, it is already there. You do not copy or sync anything between devices; they all read and write the same memory.
+
+Connecting a new device just means pointing it at your Second Brain address and pasting your password. See the [Setup Guide](Setup-Guide) for connecting more clients.
+
+-----
+
 ## How do I contribute or suggest features?
 
 Open a [Discussion](https://github.com/rahilp/second-brain-cloudflare/discussions) — not an Issue — for feature requests and ideas. Issues are for bugs with steps to reproduce. Discussions is also where releases get announced and the roadmap gets shaped.
