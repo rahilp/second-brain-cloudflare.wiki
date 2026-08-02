@@ -134,9 +134,12 @@ Append failed:
 |---|---|
 | `200 ok:true` | Update appended successfully |
 | `404 ok:false` | Entry not found |
+| `409 ok:false` | The entry is a managed mirror — see below |
 | `500 ok:false` | Append operation failed |
-| `400` | Missing or invalid `id` or `addition` |
+| `400` | Missing or invalid `id` or `addition`, or invalid JSON body |
 | `401` | Invalid auth token |
+
+> Note: entries synced in from an external system (for example [[Notion Integration]]) are **managed mirrors** and cannot be edited through the API — editing them here would be overwritten by the next sync. Those return `409` with an error explaining where to make the change instead.
 
 ---
 
@@ -178,6 +181,21 @@ curl "https://<your-worker-url>/recall?query=what+did+I+decide+about+pricing&top
 | `tag` | Optional | — (no filter) | — | Restrict results to entries carrying this exact tag |
 | `after` | Optional | — (no filter) | — | Only consider entries created at/after this Unix ms timestamp |
 | `before` | Optional | — (no filter) | — | Only consider entries created at/before this Unix ms timestamp |
+| `kind` | Optional | — (no filter) | `episodic` \| `semantic` | Restrict to events (`episodic`) or facts/knowledge (`semantic`). An unrecognised value is ignored rather than rejected. |
+| `hops` | Optional | `0` | clamped to `0`–`3` | Graph expansion depth. `0` returns direct matches only; `1`–`2` also surface memories linked to the matches. |
+| `full` | Optional | `0` | `1` \| `true` \| `yes` | Return each memory's complete content instead of a bounded snippet (see below) |
+
+### Response size
+
+By default `content` is a **snippet, not the whole memory**. Short memories are returned complete; long ones are cut on a sentence boundary where possible.
+
+- The first **2** results are allowed up to **4,000** characters, but only if they are also strong — scores are normalized so the top match is `100`, and a leading result must score at least `75` to earn the larger allowance. Rank alone is not enough: when the second result is much weaker than the first, spending thousands of characters on it would starve the rest.
+- Every other result is allowed **400** characters.
+- Entries built up by `/append` are cut as *head + most recent update*, so the newest information survives truncation.
+
+Every result carries `truncated` and `full_length` so you can tell a snippet from a complete memory. To get the rest, either re-request with `full=1` or fetch that one entry with the `get` MCP tool.
+
+> This matters most for agents: treating a cut snippet as the complete memory and answering confidently from partial text is the exact failure this design guards against. Check `truncated` before quoting.
 
 **Responses:**
 
@@ -185,25 +203,62 @@ Matches found:
 ```json
 {
   "ok": true,
+  "query_used": "what did I decide about pricing",
   "results": [
     {
       "id": "entry-uuid",
       "content": "Decided to go with usage-based pricing...",
+      "truncated": false,
+      "full_length": 412,
       "score": 91.4,
       "tags": ["work", "pricing"],
       "source": "api",
       "created_at": 1718000000000,
-      "updated": false
+      "updated": false,
+      "hop": 0,
+      "via_provenance": null,
+      "via_type": null,
+      "linked_at": null,
+      "related_to": null
     }
   ],
-  "insight": "You've been leaning toward usage-based pricing models." 
+  "insight": "You've been leaning toward usage-based pricing models.",
+  "semantic_unavailable": false
 }
 ```
 
+| Field | Description |
+|---|---|
+| `query_used` | The query actually embedded and searched on. Any `tag:` syntax is parsed out and the remainder is distilled to its rarest terms, so this often differs from what you sent. |
+| `truncated` / `full_length` | Whether `content` was cut, and the full character count of the stored memory |
+| `score` | Relevance, normalized so the top match scores `100` |
+| `updated` | Whether the chunk that matched was an appended update block rather than the entry's original text |
+| `insight` | LLM-synthesized summary across the matches, or `null` |
+| `semantic_unavailable` | `true` when the Vectorize index is missing and these are keyword matches only |
+
+The `hop`, `via_*`, and `related_to` fields describe how a result was reached and are only meaningful when `hops` is greater than `0`:
+
+| Field | Description |
+|---|---|
+| `hop` | Distance from a direct match — `0` for direct hits, `1`+ for graph-expanded ones |
+| `via_type` / `via_provenance` | Type of the edge traversed to reach this memory, and whether it was `explicit`, `inferred`, or `system` |
+| `linked_at` | Unix ms timestamp of when that edge was formed |
+| `related_to` | ID of the memory this one was reached from |
+
 Nothing found:
 ```json
-{ "ok": true, "results": [], "message": "Nothing found matching that query." }
+{
+  "ok": true,
+  "results": [],
+  "query_used": "what did I decide about pricing",
+  "semantic_unavailable": false,
+  "message": "Nothing found matching that query."
+}
 ```
+
+If the Vectorize index is missing, `semantic_unavailable` is `true` and `message` instead explains that semantic search is unavailable and how to fix it. Recall still returns keyword matches in that state rather than failing.
+
+Two categories of entry are always excluded from recall regardless of score: those marked `status:deprecated` (see [POST /status](#post-status)) and unconfirmed `auto-pattern` entries awaiting review.
 
 | Status | Meaning |
 |---|---|
@@ -263,11 +318,11 @@ Replace an entry's content (re-extracts hashtags as tags and re-embeds it). Unli
 | Field | Required? | Description |
 |---|---|---|
 | `id` | **Required** | UUID of the entry to overwrite. Rejected (`400`) if missing/empty. |
-| `content` | **Required** | New content. Replaces the existing text entirely (hashtags are re-extracted into `tags`, and the entry is re-embedded). Rejected (`400`) if missing/empty. |
+| `content` | **Required** | New content. Replaces the existing text entirely and the entry is re-embedded. Any `#hashtags` are stripped out of the text and **merged into** the entry's existing tags. Rejected (`400`) if missing/empty. |
 
 **Responses:**
 
-Success:
+Success — `vectors` is the number of vectors the new content was embedded into:
 ```json
 { "ok": true, "id": "existing-entry-uuid", "vectors": 1 }
 ```
@@ -277,12 +332,24 @@ Entry not found:
 { "ok": false, "error": "No entry found with ID: existing-entry-uuid" }
 ```
 
+Re-index failed — the entry is left completely unchanged:
+```json
+{ "ok": false, "error": "Couldn't update: search re-index failed. Your memory is unchanged — please try again." }
+```
+
 | Status | Meaning |
 |---|---|
 | `200 ok:true` | Entry updated and re-embedded |
 | `400 ok:false` | Missing `id`/`content`, or invalid JSON body |
 | `404 ok:false` | No entry found with that ID |
+| `409 ok:false` | The entry is a managed mirror and cannot be edited through the API |
+| `500 ok:false` | Re-embedding failed — content and vectors are unchanged |
 | `401` | Invalid auth token |
+
+> Notes:
+> - Content is only committed **after** re-embedding succeeds. A failed re-index leaves the memory exactly as it was rather than saving new text that could not be indexed, which would leave the entry silently unsearchable.
+> - Tags are additive here: `/update` never removes an existing tag, it only adds hashtags found in the new content.
+> - Cleanup of the old vectors is non-fatal — if it fails, the update still succeeds.
 
 ---
 
@@ -523,9 +590,22 @@ curl "https://<your-worker-url>/stats" -H "Authorization: Bearer YOUR_TOKEN"
   "top_tags": ["work", "idea", "pricing", "personal", "claude-response"],
   "digest_candidates": [
     { "tag": "work", "count": 27 }
-  ]
+  ],
+  "unvectorized": 0,
+  "vectorize_grace_ms": 60000,
+  "unclassified": 4
 }
 ```
+
+| Field | Description |
+|---|---|
+| `count` | Total entries |
+| `avg_importance` | Mean importance score, rounded to one decimal, or `null` on an empty brain |
+| `top_tags` | The 5 most-used tags, most frequent first |
+| `digest_candidates` | Up to 10 tags eligible for compression — see the note above |
+| `unvectorized` | Entries with no vectors that are older than the grace window. A non-zero value means those memories are missing from semantic search; `POST /vectorize-pending` backfills them. |
+| `vectorize_grace_ms` | How long after creation an entry is allowed to have no vectors before it counts as `unvectorized`. Embedding is asynchronous, so freshly captured entries are excluded from that count. |
+| `unclassified` | Entries carrying neither a `status:` nor a `kind:` tag — typically ones predating those features |
 
 ---
 
@@ -614,14 +694,18 @@ See [[Connect to AI Clients]] for client-specific setup instructions and config 
 | `append` | `id`, `addition` | Append new info to an existing entry, preserving the original |
 | `update` | `id`, `content` | Replace an entry's full content (overwrites, re-embeds) |
 | `set_status` | `id`, `status` (`canonical` \| `draft` \| `deprecated`) | Set an entry's lifecycle status. `deprecated` removes it from recall but keeps it for audit |
-| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms) | Semantic search with chunk deduplication and reranking (recency + importance + contradiction history) |
+| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `kind?` (`episodic` \| `semantic`), `hops?` (default `0`, range `0`–`3`) | Semantic search with chunk deduplication and reranking (recency + importance + contradiction history) |
 | `list_recent` | `n?` (default `10`, max `50`), `tag?`, `after?` (Unix ms), `before?` (Unix ms) | Chronological listing |
+| `get` | `id` | Fetch one memory in full — the follow-up when a `recall` or `list_recent` result came back `[truncated]` |
 | `forget` | `id` | Delete entry and all chunks from D1 and Vectorize |
 | `link` | `source_id`, `target_id`, `type?` (default `relates_to`) | Create an explicit relationship between two memories |
 | `unlink` | `source_id`, `target_id`, `type?` | Remove links between two memories; omit `type` to remove all of them |
 | `connections` | `id`, `type?` | List an entry's 1-hop neighbours in the relationship graph |
 
-> Note: `recall`'s REST counterpart (`GET /recall`) clamps `topK` to `1`–`20` with a default of `5`; `list_recent`'s REST counterpart (`GET /list`) defaults `n` to `20` with a max of `100` (the MCP tool itself defaults to `10`/max `50`).
+> Notes:
+> - **`recall` and `list_recent` return bounded output.** Long memories come back shortened and marked with a `[truncated …]` note carrying the entry's ID, and the whole response is capped at roughly 12,000 characters — extra results are dropped with a count of how many. A result without that marker is complete. Call `get` on anything marked truncated before quoting or acting on it.
+> - `recall`'s REST counterpart (`GET /recall`) clamps `topK` to `1`–`20` with a default of `5`; `list_recent`'s REST counterpart (`GET /list`) defaults `n` to `20` with a max of `100` (the MCP tool itself defaults to `10`/max `50`).
+> - `remember` defaults `source` to `claude`, whereas `POST /capture` defaults it to `api`.
 
 ---
 
