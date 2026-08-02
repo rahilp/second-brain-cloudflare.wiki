@@ -286,6 +286,197 @@ Entry not found:
 
 ---
 
+## POST /status
+
+Set an entry's lifecycle status. Mirrors the `set_status` MCP tool.
+
+| Status | Meaning |
+|---|---|
+| `canonical` | Confirmed and authoritative — protected from auto-overwrite |
+| `draft` | Tentative, not yet confirmed |
+| `deprecated` | No longer accurate — removed from recall results, kept for audit |
+
+**Request body:**
+
+```json
+{ "id": "existing-entry-uuid", "status": "canonical" }
+```
+
+| Field | Required? | Description |
+|---|---|---|
+| `id` | **Required** | UUID of the entry. Rejected (`400`) if missing/empty. Whitespace is trimmed before lookup. |
+| `status` | **Required** | One of `canonical`, `draft`, `deprecated`. Any other value is rejected (`400`). |
+
+**Responses:**
+
+Success:
+```json
+{ "ok": true, "id": "existing-entry-uuid", "status": "canonical" }
+```
+
+Entry not found:
+```json
+{ "ok": false, "error": "No entry found with ID: existing-entry-uuid" }
+```
+
+| Status | Meaning |
+|---|---|
+| `200 ok:true` | Status applied |
+| `400 ok:false` | Missing `id`, invalid `status`, or invalid JSON body |
+| `404 ok:false` | No entry found with that ID |
+| `401` | Invalid auth token |
+
+> Note: status is stored as a `status:<value>` tag on the entry, so it appears in `/tags` and can be filtered on with `?tag=status:canonical`. Setting a new status replaces any previous one.
+
+---
+
+## POST /link
+
+Create an explicit relationship edge between two memories. Mirrors the `link` MCP tool.
+
+**Request body:**
+
+```json
+{ "source_id": "entry-uuid-a", "target_id": "entry-uuid-b", "type": "supersedes" }
+```
+
+| Field | Required? | Default | Description |
+|---|---|---|---|
+| `source_id` | **Required** | — | UUID of the source entry |
+| `target_id` | **Required** | — | UUID of the target entry |
+| `type` | Optional | `relates_to` | Relationship type — see the table below. An unknown type is rejected (`400`). |
+
+**Relationship types:**
+
+| Type | Direction | Label |
+|---|---|---|
+| `relates_to` | Undirected | Related to |
+| `supersedes` | Directed | Supersedes |
+| `caused_by` | Directed | Caused by |
+| `decided` | Directed | Decided |
+| `about_person` | Directed | About person |
+| `part_of_project` | Directed | Part of project |
+| `follows` | Directed | Follows |
+
+**Responses:**
+
+Success:
+```json
+{ "ok": true, "source_id": "entry-uuid-a", "target_id": "entry-uuid-b", "type": "supersedes" }
+```
+
+Self-link:
+```json
+{ "ok": false, "error": "Cannot link an entry to itself" }
+```
+
+| Status | Meaning |
+|---|---|
+| `200 ok:true` | Edge created, or an existing identical edge was kept |
+| `400 ok:false` | Missing `source_id`/`target_id`, unknown `type`, self-link, or invalid JSON body |
+| `401` | Invalid auth token |
+
+> Notes:
+> - Edges created here are stored with `provenance: "explicit"` and weight `1.0`, which distinguishes them from the `inferred` edges the Worker creates automatically when similar memories are written.
+> - Linking is idempotent — re-posting the same source/target/type updates the existing edge rather than duplicating it.
+> - `relates_to` is undirected, so its pair is stored in a canonical order. The response may return `source_id` and `target_id` swapped relative to your request; this is expected.
+> - Entry IDs are not checked against the entries table. Linking a non-existent ID succeeds and yields an edge that never resolves to a memory.
+
+---
+
+## POST /unlink
+
+Remove relationship edges between two memories. Mirrors the `unlink` MCP tool. Uses `POST` rather than `DELETE` because the CORS policy allows only `GET`, `POST`, and `OPTIONS`.
+
+**Request body:**
+
+```json
+{ "source_id": "entry-uuid-a", "target_id": "entry-uuid-b", "type": "supersedes" }
+```
+
+| Field | Required? | Default | Description |
+|---|---|---|---|
+| `source_id` | **Required** | — | UUID of one end of the link |
+| `target_id` | **Required** | — | UUID of the other end |
+| `type` | Optional | — (all types) | Only remove edges of this type; omit to remove every link between the pair |
+
+**Responses:**
+
+Success:
+```json
+{ "ok": true, "deleted": 1 }
+```
+
+| Status | Meaning |
+|---|---|
+| `200 ok:true` | Request processed — `deleted` is the number of edges removed, and may be `0` |
+| `400 ok:false` | Missing `source_id`/`target_id`, unknown `type`, or invalid JSON body |
+| `401` | Invalid auth token |
+
+> Note: deletion is direction-agnostic — edges are removed in both directions between the pair, so you do not need to know which entry was stored as the source. Removing a link that does not exist is not an error; it returns `200` with `"deleted": 0`.
+
+---
+
+## GET /connections
+
+List the memories directly linked to an entry — its 1-hop neighbours in the relationship graph. Mirrors the `connections` MCP tool.
+
+```bash
+curl "https://<your-worker-url>/connections?id=entry-uuid&type=supersedes" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+| Query param | Required? | Default | Description |
+|---|---|---|---|
+| `id` | **Required** | — | UUID of the entry whose neighbours you want. Returns `400` if missing/empty. |
+| `type` | Optional | — (no filter) | Restrict to a single relationship type (see [POST /link](#post-link) for the list) |
+
+**Responses:**
+
+Success:
+```json
+{
+  "ok": true,
+  "id": "entry-uuid",
+  "connections": [
+    {
+      "id": "neighbour-uuid",
+      "content": "The earlier pricing decision this one replaces...",
+      "tags": ["work", "pricing"],
+      "source": "api",
+      "created_at": 1718000000000,
+      "type": "supersedes",
+      "label": "Supersedes",
+      "weight": 1,
+      "provenance": "explicit",
+      "linkedAt": 1718600000000
+    }
+  ]
+}
+```
+
+Each connection carries both the neighbouring entry and the edge that reached it:
+
+| Field | Description |
+|---|---|
+| `type` / `label` | Relationship type and its human-readable label |
+| `weight` | Edge strength, `0`–`1`. Explicit links are `1.0`; inferred links carry their similarity score |
+| `provenance` | `explicit` (you created the link), `inferred` (auto-created on write), or `system` |
+| `linkedAt` | Unix ms timestamp of when the edge was formed — not when either memory was created |
+
+| Status | Meaning |
+|---|---|
+| `200 ok:true` | Lookup executed (`connections` may be empty) |
+| `400 ok:false` | Missing or empty `id` |
+| `401` | Invalid auth token |
+
+> Notes:
+> - At most **8** neighbours are returned, highest-weight edges first.
+> - Entries marked `deprecated` are excluded.
+> - The `type` filter is applied *after* the 8-edge cap, so a type-filtered call on a densely linked entry can return fewer results than actually exist for that type. Omit `type` and filter client-side if you need completeness.
+
+---
+
 ## GET /count
 
 Returns the total number of stored entries. No parameters.
@@ -422,9 +613,13 @@ See [[Connect to AI Clients]] for client-specific setup instructions and config 
 | `remember` | `content`, `tags?` (array), `source?` | Store a note with duplicate detection |
 | `append` | `id`, `addition` | Append new info to an existing entry, preserving the original |
 | `update` | `id`, `content` | Replace an entry's full content (overwrites, re-embeds) |
+| `set_status` | `id`, `status` (`canonical` \| `draft` \| `deprecated`) | Set an entry's lifecycle status. `deprecated` removes it from recall but keeps it for audit |
 | `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms) | Semantic search with chunk deduplication and reranking (recency + importance + contradiction history) |
 | `list_recent` | `n?` (default `10`, max `50`), `tag?`, `after?` (Unix ms), `before?` (Unix ms) | Chronological listing |
 | `forget` | `id` | Delete entry and all chunks from D1 and Vectorize |
+| `link` | `source_id`, `target_id`, `type?` (default `relates_to`) | Create an explicit relationship between two memories |
+| `unlink` | `source_id`, `target_id`, `type?` | Remove links between two memories; omit `type` to remove all of them |
+| `connections` | `id`, `type?` | List an entry's 1-hop neighbours in the relationship graph |
 
 > Note: `recall`'s REST counterpart (`GET /recall`) clamps `topK` to `1`–`20` with a default of `5`; `list_recent`'s REST counterpart (`GET /list`) defaults `n` to `20` with a max of `100` (the MCP tool itself defaults to `10`/max `50`).
 
