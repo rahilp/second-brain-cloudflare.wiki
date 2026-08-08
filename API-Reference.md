@@ -28,8 +28,10 @@ Store an entry. Duplicate detection runs synchronously. Embedding happens in the
 
 Stored successfully:
 ```json
-{ "ok": true, "id": "uuid-v4" }
+{ "ok": true, "id": "uuid-v4", "tags": ["work", "pricing"] }
 ```
+
+`tags` is what actually landed on the entry, which is not always what you sent: hashtags found in the content are added to it. A hashtag that is only digits — `#4821`, a ticket or PR reference — is left in the text and is not treated as a tag.
 
 Stored but similar entry exists (tagged `duplicate-candidate`):
 ```json
@@ -544,6 +546,100 @@ Each connection carries both the neighbouring entry and the edge that reached it
 
 ---
 
+## GET /entry
+
+Returns one entry in full, with everything the pipeline has decided about it. Used by the dashboard when you open a memory.
+
+```bash
+curl "https://<your-worker-url>/entry?id=uuid-v4" -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+| Parameter | Required? | Description |
+|---|---|---|
+| `id` | **Required** | The entry id |
+
+**Response:**
+```json
+{
+  "ok": true,
+  "entry": {
+    "id": "uuid-v4",
+    "content": "The pricing floor is $6k per project.",
+    "tags": ["work", "pricing", "kind:semantic", "status:canonical"],
+    "source": "claude-desktop",
+    "created_at": 1767225600000,
+    "updated_at": 1769817600000,
+    "importance_score": 4,
+    "recall_count": 7,
+    "contradiction_wins": 1,
+    "contradiction_losses": 0,
+    "indexed": true
+  }
+}
+```
+
+| Field | Description |
+|---|---|
+| `updated_at` | When the entry was last changed. Equals `created_at` for entries never edited, and for rows written before the column existed |
+| `importance_score` | 0–5, assigned at capture |
+| `recall_count` | How many times this entry has been returned by a recall |
+| `contradiction_wins` / `contradiction_losses` | How often this entry has superseded another, and been superseded. A non-zero `losses` means something newer disagreed with it |
+| `indexed` | Whether the entry has vectors. `false` means recall cannot find it — `POST /vectorize-pending` fixes that |
+
+`kind:`, `status:` and `volatility:` travel inside `tags`; the dashboard renders them as plain language rather than showing the tags.
+
+Returns `404` if no entry has that id.
+
+---
+
+## GET /brief
+
+A summary of what the brain has been doing, assembled in one request. The dashboard calls this when it opens; it exists so a client does not have to make five calls to build the same picture. Reads only — no AI, no Vectorize, and a fixed number of database queries regardless of brain size.
+
+```bash
+curl "https://<your-worker-url>/brief" -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "window_hours": 48,
+  "captured": 44,
+  "sources": [
+    { "source": "claude-desktop", "count": 31 },
+    { "source": "email-gmail", "count": 13 }
+  ],
+  "patterns": [
+    { "id": "uuid-v4", "content": "Across your memories, a recurring theme of…" }
+  ],
+  "resurface": {
+    "id": "uuid-v4",
+    "content": "The pricing floor is $6k per project.",
+    "created_at": 1767225600000
+  },
+  "activity": [
+    { "day": 20670, "count": 0 },
+    { "day": 20671, "count": 12 }
+  ],
+  "topics": [{ "tag": "signpath", "count": 9 }],
+  "total": 1878,
+  "attention": { "unindexed": 1, "stale": 0, "patterns": 1 }
+}
+```
+
+| Field | Description |
+|---|---|
+| `captured` / `sources` | Entries written in the last `window_hours`, and where they came from |
+| `patterns` | Up to 3 auto-derived patterns awaiting confirmation. These are excluded from recall until confirmed — see `POST /patterns/resolve` |
+| `resurface` | One older, important memory worth re-reading, or `null`. The choice is stable for a day and changes the next |
+| `activity` | Capture counts for the last 14 days, one entry per day including days with none. `day` is days since the Unix epoch |
+| `topics` | The most-used tags from the last 7 days, excluding the Worker's own bookkeeping |
+| `total` | Every entry in the brain |
+| `attention` | `unindexed`: memories recall cannot see. `stale`: memories the nightly staleness pass has flagged as possibly out of date. `patterns`: same count as the array above |
+
+---
+
 ## GET /count
 
 Returns the total number of stored entries. No parameters.
@@ -601,7 +697,7 @@ curl "https://<your-worker-url>/stats" -H "Authorization: Bearer YOUR_TOKEN"
 |---|---|
 | `count` | Total entries |
 | `avg_importance` | Mean importance score, rounded to one decimal, or `null` on an empty brain |
-| `top_tags` | The 5 most-used tags, most frequent first |
+| `top_tags` | The 5 most-used tags, most frequent first. Excludes the Worker's own bookkeeping — the reserved namespaces (`kind:`, `status:`, `volatility:`, `stale:`), pipeline markers such as `synthesized` and `rolled-up`, and numeric tags left by older hashtag extraction. Without that filter `kind:episodic` outranks every real topic on any brain that has been classified. |
 | `digest_candidates` | Up to 10 tags eligible for compression — see the note above |
 | `unvectorized` | Entries with no vectors that are older than the grace window. A non-zero value means those memories are missing from semantic search; `POST /vectorize-pending` backfills them. |
 | `vectorize_grace_ms` | How long after creation an entry is allowed to have no vectors before it counts as `unvectorized`. Embedding is asynchronous, so freshly captured entries are excluded from that count. |

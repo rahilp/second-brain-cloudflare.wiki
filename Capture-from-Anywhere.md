@@ -16,7 +16,7 @@ The [second-brain-browser-extension](https://github.com/rahilp/second-brain-brow
 
 - **Capture a page** — click the extension icon, optionally add a note, then click **Capture**
 - **Capture a highlight** — select text on the page first; the popup shows a "Highlighted" badge and includes your selection in the saved content
-- The extension calls `/capture` with `source: "extension"` and any `#hashtags` you include in the note are auto-extracted as tags
+- The extension calls `/capture` with `source: "extension"` and any `#hashtags` you include in the note are auto-extracted as tags. A hashtag that is only digits — `#4821`, a ticket or PR reference — stays in the text instead, since it is a reference rather than a topic
 
 ---
 
