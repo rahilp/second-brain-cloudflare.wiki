@@ -23,6 +23,7 @@ Store an entry. Duplicate detection runs synchronously. Embedding happens in the
 | `content` | **Required** | — | The text to store. Rejected if missing or empty. |
 | `tags` | Optional | `[]` | Array of tags to attach to the entry |
 | `source` | Optional | `"api"` | Free-text label for where the note came from |
+| `workspace` | Optional | your capture default | **Team brains only.** `personal` or `company` — which layer the entry lands in. Ignored on a solo brain. |
 
 **Responses:**
 
@@ -162,8 +163,13 @@ All query parameters are **optional**.
 | `tag` | Optional | — (no filter) | — | Only return entries with this exact tag |
 | `after` | Optional | — (no filter) | — | Only return entries created at/after this Unix ms timestamp |
 | `before` | Optional | — (no filter) | — | Only return entries created at/before this Unix ms timestamp |
+| `workspace` | Optional | — (both layers) | — | **Team brains only.** `personal` or `company` — restrict the list to one layer |
 
 Returns a JSON array of entry objects (same filtering behavior as the `list_recent` MCP tool).
+
+On a team brain each entry also carries `workspace` (`personal` or `company`) and
+`actor_name` (who wrote it), so a client can tell shared entries from private
+ones without a second request. Both are absent on a solo brain.
 
 ---
 

@@ -186,6 +186,30 @@ shared memories are flagged the same way duplicates always are.
 Nothing enforced in the product. The practical limit is your Cloudflare plan's
 free-tier budgets — a handful of people is comfortable.
 
+## Using the CLI and other clients with layers
+
+The [`brain` CLI](https://www.npmjs.com/package/second-brain-cf-cli) takes a
+`-w, --workspace` flag on `remember`, `recall` and `list`:
+
+```bash
+brain remember "We settled on Cloudflare Workers for the API" --workspace shared
+brain remember "Draft feedback for Tuesday's review" --workspace personal
+brain recall "deployment decision" --workspace shared
+brain list --workspace shared --limit 20
+```
+
+Values are `personal` and `shared`. Leave the flag off and the brain applies
+your own capture default, exactly as before — so nothing you already do
+changes. `brain list` marks shared rows with `shared · <author>`; personal rows
+are unmarked. A note captured offline keeps the layer you asked for and syncs
+into it later.
+
+AI clients connected over MCP work the same way: the `remember`, `recall`,
+`list_recent` and `share` tools all accept a `workspace` argument, so you can
+tell an assistant to save something to the team layer directly. Over the REST
+API the same parameter is available on `POST /capture` and `GET /list` — see the
+[API Reference](API-Reference).
+
 ## See also
 
 - [Setup Guide](Setup-Guide) — installing in the first place

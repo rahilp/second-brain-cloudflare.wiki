@@ -40,6 +40,9 @@ brain recall "package manager decisions"
 # Browse recent entries
 brain list
 
+# On a team brain, choose the layer (see the Team Setup guide)
+brain remember "shared with the team" --workspace shared
+
 # Append to an existing entry
 brain append <id> "follow-up detail here"
 ```
