@@ -20,15 +20,20 @@ Sharing **moves** a memory from personal to shared. There is never a second
 copy, and you can move it back. A shared memory can only be edited or deleted by
 the person who shared it, or by an admin.
 
-There is no flag to set and nothing to redeploy. **Team mode turns on the moment
-your brain has more than one person in it**, and the dashboard shows the team
-features from that point on.
+**Team mode turns on the moment your brain has more than one person in it**, and
+the dashboard shows the team features from that point on. There is nothing to
+redeploy.
 
-> **Team mode is effectively one-way.** Removing everyone later does not return
-> the brain to solo mode, because removed people are kept as tombstoned records
-> so the authorship of anything they shared survives. The team tab stays
-> visible. Nothing breaks and no memory is lost — but treat "add the first
-> member" as a decision you are keeping.
+There is also a **Team mode** switch on the Team tab, for when you want to look
+around before inviting anyone. Turning it on gives you the shared layer and the
+sharing controls while you are still alone, so you can set your defaults and see
+how it behaves first.
+
+The switch and your actual team cannot disagree. While anyone else is on the
+team it stays on and is locked, with a note saying so — turning it off would
+hide the sharing controls from you while colleagues were still using the shared
+layer. Once you are the only person left, it unlocks and you can turn it off
+again, which returns the brain to exactly how a solo brain behaves.
 
 ## Before you start
 
@@ -46,7 +51,8 @@ You need:
 2. **Open the dashboard** and sign in as the owner.
 3. **Name the team.** Go to the **Team** tab and rename it from the default.
    The name appears in every member's app and in the activity log, so it is
-   worth doing before anyone joins.
+   worth doing before anyone joins. If you want to explore the shared layer
+   before inviting anyone, turn on **Team mode** on the same tab.
 4. **Add your first member** — see [Adding a member](#adding-a-member) below.
    Team mode turns on as soon as this succeeds.
 
@@ -160,10 +166,15 @@ The owner (whoever holds the original `AUTH_TOKEN`) is always an admin.
 ## Frequently asked
 
 **Can I go back to a solo brain?**
-Not really. Removing everyone revokes their access and deletes their personal
-memories, but the brain stays in team mode because removed people are kept as
-records so shared authorship survives. Nothing breaks; the team tab simply stays
-visible.
+Yes. Remove everyone else — that revokes their access and deletes their personal
+memories, while anything they shared stays, still credited to them. With only
+you left, the brain behaves as a solo brain again, and you can also switch Team
+mode off explicitly on the Team tab.
+
+Turning it off hides the layer controls; it does not delete anything. Memories
+already in the shared layer stay exactly where they are and you can still read
+them — they simply stop being labelled as shared. Turn it back on and they are
+labelled again.
 
 **Will my colleagues see my existing memories?**
 No. Everything you had before becomes your personal layer, and personal is
