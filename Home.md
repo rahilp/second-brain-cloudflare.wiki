@@ -14,6 +14,7 @@ The easiest way to get started is the [desktop app](https://github.com/rahilp/se
 - [API Reference](API-Reference) — REST endpoints (`/capture`, `/append`, `/update`, `/list`, `/recall`, `/forget`, `/count`, `/tags`, `/stats`, `/chat`, `/digest`) and MCP tools
 - [How It Works](How-It-Works) — semantic search, chunking, duplicate detection
 - [Web UI](Web-UI) — UI dashboard to manage your memories
+- [Team Setup](Team-Setup) — share a brain with colleagues: two layers, roles, invites
 - [How to Upgrade](How-to-Upgrade) — upgrade instructions for one-click and manual deployments
 - [Frequently Asked Questions](Frequently-Asked-Questions)
 
