@@ -4,7 +4,9 @@ Upgrading Second Brain is simple: **get the latest Worker deployed.** You do **n
 
 > No new environment variables are needed unless a release note says otherwise.
 
-Whichever way you upgrade, your memories, password, and connected tools are preserved — an upgrade only replaces the Worker code.
+Whichever way you upgrade, your memories, password, and connected tools are
+preserved. The new Worker updates its database schema automatically and keeps
+the existing data in place.
 
 ---
 
@@ -63,6 +65,32 @@ npm run deploy
 ```
 
 That's it. Send a test recall or open your web UI to confirm everything works.
+
+---
+
+## Upgrading from v2 to v3 Team Edition
+
+The v3 schema migration is private by default:
+
+- the existing owner password becomes the owner-admin identity;
+- every existing memory and relationship is assigned to the owner's personal
+  workspace;
+- nothing is placed in the company layer;
+- existing OAuth and bearer connections continue to act as the owner;
+- semantic search continues over the same memories and vectors.
+
+The migration runs on the first authenticated request after deployment. Open
+the dashboard as the owner and confirm that your memories and recall results are
+present before inviting anyone.
+
+The desktop app asks whether the brain is for you or for a team so it can show
+the appropriate handoff. In the dashboard, team mode can also be enabled while
+you are alone. Adding a second person forces team mode on; after every other
+member is removed, the owner can turn it off again. Turning the controls off
+does not delete or move memories already in the company layer.
+
+Read [Team Setup](Team-Setup) before adding the first member, especially the
+sections on one-time tokens, capture defaults, and removal.
 
 ---
 

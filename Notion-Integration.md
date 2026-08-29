@@ -8,7 +8,7 @@ Unlike the [capture methods](Capture-from-Anywhere) — which *push* one-off not
 
 - **Sharing is the selection.** You create one **connection** in Notion, then share the specific pages (and their sub-pages) you want remembered with it. The integration only ever sees what you've shared — nothing else in your workspace.
 - **Pages become memories.** Each shared page mirrors into one memory, tagged `notion`, with the page title and live URL at the top so recall results link straight back to Notion.
-- **It stays in sync.** Edit a page in Notion and its memory updates in place on the next sync. Unshare, archive, or delete a page and its memory is removed. Sync runs automatically every night, or on demand with **Sync now**.
+- **It stays in sync.** Edit a page in Notion and its memory updates in place on the next sync. Unshare, archive, or delete a page and its memory is removed. The integration scheduler runs hourly, or an admin can use **Sync now**.
 - **Mirrors are read-only in your brain.** While Notion is connected, you edit these memories in Notion, not in the dashboard (see [Editing synced memories](#editing-synced-memories) below).
 
 ---
@@ -40,9 +40,13 @@ Sharing a page also shares **all of its sub-pages**, so point the connection at 
 ### 3. Connect it in your dashboard
 
 1. Open your Second Brain web dashboard and go to **Settings → Integrations**.
+   On a team brain you must be an admin to connect or change an integration.
 2. On the **Notion** card, paste your `ntn_…` secret into the field and click **Connect**.
-3. The dashboard validates the secret against Notion and, once accepted, shows **Connected to `<your workspace name>`**.
-4. Click **Sync now** to pull your shared pages immediately, or just wait — the nightly sync will pick them up.
+3. On a team brain, choose whether mirrored pages belong in the owner's
+   **Personal** layer or the shared **Company** layer. The choice applies to the
+   connection, not to whichever admin happens to run a later sync.
+4. The dashboard validates the secret against Notion and, once accepted, shows **Connected to `<your workspace name>`**.
+5. Click **Sync now** to pull your shared pages immediately, or wait for the automatic scheduler.
 
 That's it. Synced pages appear in your recent memories tagged `notion`, and become searchable via recall from any connected AI client.
 
@@ -61,7 +65,10 @@ Each shared page becomes one memory:
 
 ## Keeping in sync
 
-- **Nightly automatic sync** runs at **01:00 UTC** every day and reconciles everything: new shares are added, edited pages are refreshed, and unshared/archived pages are removed.
+- **Automatic integration sync** runs hourly at `:30`. One connected provider is
+  advanced per run so each receives its own Cloudflare request budget. With
+  several providers connected, a particular provider may be revisited on a
+  later hourly rotation rather than every hour.
 - **Sync now** (on the Notion card) runs the same reconciliation on demand. Large workspaces sync in batches of 5 pages per pass — the button loops automatically until your backlog drains, so the first sync of a big workspace may take a moment.
 - **Edits update in place.** When you change a page in Notion, its memory is replaced on the next sync using the same memory ID — so its links in the [memory graph](How-It-Works) and its recall history survive the update.
 - **Removals propagate.** Unshare a page from the connection, archive it, or delete it in Notion, and its mirrored memory is deleted on the next sync.
@@ -82,7 +89,8 @@ To change the content, edit the page in Notion — it re-syncs automatically. To
 
 ## Disconnecting
 
-On the **Notion** card, click **Disconnect**. You'll be asked what to do with the pages already synced:
+On the **Notion** card, click **Disconnect**. On a team brain this is admin-only.
+You'll be asked what to do with the pages already synced:
 
 - **Keep them** (default) — your Notion memories stay in your brain as ordinary, editable memories. They stop updating, since the connection is gone.
 - **Delete them** — removes every memory that came from Notion, leaving your brain as if the integration had never run.
@@ -97,11 +105,11 @@ Disconnecting only removes the stored connection and secret; your Notion workspa
 
 **"Could not connect" when pasting the secret.** Make sure you copied the **Internal Integration Secret** (starts with `ntn_`) from a **connection**, not a personal/OAuth access token. Also confirm the connection's type is **Internal** and it has **Read content** capability.
 
-**A page isn't showing up.** Confirm it (or one of its parents) is shared with the connection, then sync. Brand-new pages appear on the next nightly sync or the next **Sync now**.
+**A page isn't showing up.** Confirm it (or one of its parents) is shared with the connection, then sync. Brand-new pages appear on the next scheduled provider rotation or the next **Sync now**.
 
 **"Last sync failed" on the card.** The card shows Notion's error message. A revoked or rotated secret is the usual cause — reconnect with a current secret. Transient Notion API errors clear themselves on the next sync.
 
-**A big workspace looks incomplete after one sync.** Syncing runs in bounded batches. Click **Sync now** again (it loops until drained) or let the nightly run finish the job.
+**A big workspace looks incomplete after one sync.** Syncing runs in bounded batches. Click **Sync now** again (it loops until drained) or let scheduled rotations finish the job.
 
 **Deeply nested content is missing.** Only one level of nesting is captured, and pages are capped at ~8,000 characters. Break very deep or very long pages into shared sub-pages — each syncs as its own memory.
 

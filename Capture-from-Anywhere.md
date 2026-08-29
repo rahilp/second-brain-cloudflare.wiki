@@ -1,5 +1,10 @@
 The `/capture` endpoint accepts plain HTTP POST requests — no MCP required. This lets you get ideas in from anywhere: a browser, your phone, a script, a cron job.
 
+On a team brain, configure each device with the token belonging to the person
+using it. Captures without an explicit `workspace` follow that person's capture
+default; add `"workspace":"personal"` or `"workspace":"company"` to a JSON
+request when you need to override the default once.
+
 ---
 
 ## Browser extension
@@ -41,7 +46,7 @@ brain recall "package manager decisions"
 brain list
 
 # On a team brain, choose the layer (see the Team Setup guide)
-brain remember "shared with the team" --workspace shared
+brain remember "shared with the team" --workspace company
 
 # Append to an existing entry
 brain append <id> "follow-up detail here"
@@ -76,13 +81,15 @@ javascript:(function(){
 
 Click with nothing selected to save the page title and URL. Highlight text first to save your selection alongside the source.
 
-The full commented source is in [`bookmarklet.js`](../blob/main/bookmarklet.js).
+The full commented source is in
+[`integrations/bookmarklet.js`](https://github.com/rahilp/second-brain-cloudflare/blob/main/integrations/bookmarklet.js).
 
 ---
 
 ## iOS Shortcuts
 
-Three shortcut templates are available in the [`ios Shortcuts/`](../tree/main/ios%20Shortcuts) folder.
+Three shortcut templates are available in
+[`integrations/ios-shortcuts/`](https://github.com/rahilp/second-brain-cloudflare/tree/main/integrations/ios-shortcuts).
 
 ### Install
 
@@ -94,7 +101,7 @@ Three shortcut templates are available in the [`ios Shortcuts/`](../tree/main/io
 
 Hands-free voice capture. Say "Hey Siri, Brain Dump" and it starts recording. When you pause, your dictation is sent to the Worker automatically.
 
-[Download Brain Dump template](../blob/main/ios%20Shortcuts/Brain%20Dump%20Template.shortcut)
+[Download Brain Dump template](https://github.com/rahilp/second-brain-cloudflare/blob/main/integrations/ios-shortcuts/Brain%20Dump%20Template.shortcut)
 
 **Steps to build manually:**
 1. New Shortcut → Dictate Text (stop: after pause)
@@ -107,7 +114,7 @@ Hands-free voice capture. Say "Hey Siri, Brain Dump" and it starts recording. Wh
 
 Type what's on your mind. Good for when you can't speak out loud.
 
-[Download Text Brain Dump template](../blob/main/ios%20Shortcuts/Text%20Brain%20Dump%20(Template).shortcut)
+[Download Text Brain Dump template](https://github.com/rahilp/second-brain-cloudflare/blob/main/integrations/ios-shortcuts/Text%20Brain%20Dump%20%28Template%29.shortcut)
 
 **Steps to build manually:**
 1. New Shortcut → Ask for Input (prompt: "What's on your mind?", type: Text)
@@ -118,7 +125,7 @@ Type what's on your mind. Good for when you can't speak out loud.
 
 Save any link or article directly from Safari or any app via the share sheet.
 
-[Download Save to Brain template](../blob/main/ios%20Shortcuts/Save%20To%20Brain%20Template.shortcut)
+[Download Save to Brain template](https://github.com/rahilp/second-brain-cloudflare/blob/main/integrations/ios-shortcuts/Save%20To%20Brain%20Template.shortcut)
 
 **Steps to build manually:**
 1. New Shortcut → enable Show in Share Sheet (accepts: URLs, Articles, Text)

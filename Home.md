@@ -1,17 +1,19 @@
 # Second Brain — Documentation
 
-Welcome to the Second Brain wiki. Second Brain is a self-hosted MCP server on Cloudflare Workers that gives every AI tool you use a shared, searchable memory layer.
+Welcome to the Second Brain wiki. Second Brain is a self-hosted memory system on
+Cloudflare Workers for MCP-compatible AI tools. It gives one person a private
+brain, or a team private personal layers plus a shared company layer.
 
 The easiest way to get started is the [desktop app](https://github.com/rahilp/second-brain-cloudflare/releases/latest) — download it for Mac or Windows and it sets everything up for you in about two minutes, no terminal required. See the [Setup Guide](Setup-Guide) for that and the two do-it-yourself methods.
 
 ## Pages
 
 - [Setup Guide](Setup-Guide) — desktop app, one-click Cloudflare deploy, and manual setup
-- [Connect to AI Clients](Connect-to-AI-Clients) — Claude Desktop, Claude Code, claude.ai, iOS
+- [Connect to AI Clients](Connect-to-AI-Clients) — ChatGPT, Claude, Codex, Cursor, and other MCP clients
 - [Capture from Anywhere](Capture-from-Anywhere) — bookmarklet, iOS Shortcuts, share sheet
 - [Notion Integration](Notion-Integration) — mirror shared Notion pages into memory
 - [Obsidian Plugin](Obsidian-Plugin) — install, configure, sync modes
-- [API Reference](API-Reference) — REST endpoints (`/capture`, `/append`, `/update`, `/list`, `/recall`, `/forget`, `/count`, `/tags`, `/stats`, `/chat`, `/digest`) and MCP tools
+- [API Reference](API-Reference) — REST endpoints, team administration, and MCP tools
 - [How It Works](How-It-Works) — semantic search, chunking, duplicate detection
 - [Web UI](Web-UI) — UI dashboard to manage your memories
 - [Team Setup](Team-Setup) — share a brain with colleagues: two layers, roles, invites

@@ -78,13 +78,19 @@ Yes. Community members have already swapped in Qwen with 1024 dimensions for bet
 
 ## What happens to my data?
 
-Everything lives in your own Cloudflare account — your D1 database and your Vectorize index. No third party ever touches your memories after deployment. Cloudflare can access your infrastructure as your cloud provider, but Second Brain as a project has zero visibility into what you store.
+Everything lives in your own Cloudflare account — including D1, Vectorize, KV,
+and the Worker. Cloudflare provides that infrastructure. The Second Brain
+project and its maintainers have no access to your deployment, memories, or
+credentials. Integrations contact only the services you explicitly connect.
 
 -----
 
 ## Does this work with AI tools other than Claude?
 
-Yes. Second Brain is an MCP server. Any MCP-compatible client can connect to it — Claude Desktop, Claude Code, claude.ai, Cursor, ChatGPT (in beta via Developer Mode for Plus/Pro users), and others.
+Yes. Second Brain is an MCP server. MCP-compatible clients can connect to it —
+including Claude, Claude Code, Cursor, Codex, ChatGPT, and others. Exact menu
+names and plan availability change over time; see [Connect to AI
+Clients](Connect-to-AI-Clients) for the current connection methods.
 
 The Obsidian plugin syncs your vault notes directly to Second Brain, making them available to any of these clients.
 
@@ -92,19 +98,82 @@ The Obsidian plugin syncs your vault notes directly to Second Brain, making them
 
 ## Is this production-ready?
 
-It’s stable for personal use. The [desktop app](https://github.com/rahilp/second-brain-cloudflare/releases/latest) sets everything up for you with no technical steps, and the one-click **Deploy to Cloudflare** button provisions everything — D1, Vectorize, KV, and the schema — and prompts you to set your `AUTH_TOKEN` during deploy. You'll still want basic familiarity with Cloudflare Workers if something needs troubleshooting.
+It is stable for personal use and small teams. The [desktop
+app](https://github.com/rahilp/second-brain-cloudflare/releases/latest) handles
+setup without technical steps, while the one-click deployment provisions D1,
+Vectorize, KV, and the Worker.
 
-For production workloads with multiple users, you’d want to think carefully about the write policy and access controls. The current design is built for personal, single-user use.
+Team Edition isolates every member's personal workspace, provides a shared
+company layer, uses individual credentials, author-locks shared memories, and
+records administrative and sharing activity. It is still self-hosted software:
+the owner is responsible for the Cloudflare account, deployment, backups, team
+membership, and any organizational compliance requirements.
+
+-----
+
+## Does Team Edition cost extra?
+
+There is no separate Second Brain team service or deployment. The same Worker
+supports solo and team use. Your practical capacity and cost depend on the D1,
+Vectorize, Workers AI, KV, and Worker usage in your own Cloudflare plan. A small
+team can often stay within free-tier budgets; monitor Cloudflare usage as the
+number of people and memories grows.
 
 -----
 
 ## What is my bearer token (auth token)?
 
-It is the password you chose when you set up Second Brain. There is no separate token to generate: the password you picked at setup is your bearer token, and it is the same value everywhere. The desktop app and installer call it your "password," while the web dashboard and client setup call it your "bearer token" or "auth token" (`AUTH_TOKEN`). They all mean the same one value.
+For the owner, it is the password chosen during setup and stored as
+`AUTH_TOKEN`. The desktop app may call it a password while API documentation
+calls it a bearer or auth token; those names refer to the same owner credential.
 
-When a client connects, it sends this value in the `Authorization: Bearer <token>` header. Paste the same password into every tool you connect.
+On a team brain every added member receives a separate, one-time sign-in token.
+That member uses their token everywhere the owner would use the owner password.
+Only the token's hash is stored, so an admin can reset it but cannot reveal it
+again.
 
-To find it again, open the desktop app and look under Connection details, or check the confirmation email you sent yourself at setup. To change it, update the `AUTH_TOKEN` on your Worker and re-point your clients; changing it disconnects every client until each one uses the new value.
+When a client connects, it sends the applicable credential in the
+`Authorization: Bearer <token>` header or exchanges it through the hosted OAuth
+flow. Never place it in a query string.
+
+The owner can change `AUTH_TOKEN` through the desktop app or Cloudflare. A team
+admin can reset an individual member token from the Team tab. Changing one
+member's token disconnects that member, not the whole team.
+
+-----
+
+## Can an admin read another person's private memories?
+
+No. An admin can manage membership, credentials, defaults, integrations, and
+the activity log. Those privileges do not grant access to another person's
+personal workspace. Admins can see a private-memory count for offboarding, but
+never the content.
+
+-----
+
+## Who can edit a company memory?
+
+Everyone on the team can read it. Its author and team admins can edit, append,
+delete, change status, or move it back to Personal. Other members cannot quietly
+rewrite someone else's shared decision.
+
+-----
+
+## Where do new memories go on a team brain?
+
+An explicit `workspace` on the capture wins. Otherwise Second Brain uses the
+member's override, if set, then the organization default. The dashboard calls
+that inherited choice **Auto** and shows where it currently resolves before the
+capture is sent.
+
+-----
+
+## What happens when a member is removed?
+
+Their access is revoked and their personal memories are permanently deleted.
+Memories they authored in the company layer remain, with their name attached,
+because those memories already belong to the team. Suspension is the reversible
+alternative: it blocks access without deleting anything.
 
 -----
 
@@ -114,7 +183,9 @@ There is nothing to sync. You run one Worker in your own Cloudflare account, and
 
 So when you save something on your laptop and later recall it on your phone or in a different tool, it is already there. You do not copy or sync anything between devices; they all read and write the same memory.
 
-Connecting a new device just means pointing it at your Second Brain address and pasting your password. See the [Setup Guide](Setup-Guide) for connecting more clients.
+Connecting a new device means pointing it at the same Second Brain address and
+signing in with your owner password or individual member token. See [Connect to
+AI Clients](Connect-to-AI-Clients) for the supported authentication paths.
 
 -----
 

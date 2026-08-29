@@ -4,8 +4,10 @@ Second Brain can be a private store for one person or a shared brain for a small
 team. This page covers turning on team mode, adding people, and what changes
 when you do.
 
-If you are the only person using your brain, you do not need this page. Team
-features stay completely out of the way until you add someone.
+If you are the only person using your brain, you do not need to enable team
+mode. The Team tab remains available to the owner so there is always a place to
+invite the first member; layer controls stay out of the memory screens until
+team mode is actually on.
 
 ## How team mode works
 
@@ -14,11 +16,11 @@ A team brain has **two layers**:
 - **Personal** — your own memories. Nobody else on the team can see them, search
   them, or reach them through any AI client. This is where everything lands by
   default.
-- **Shared** — the company layer. Everyone on the team can find these.
+- **Company** — the shared layer. Everyone on the team can find these.
 
 Sharing **moves** a memory from personal to shared. There is never a second
-copy, and you can move it back. A shared memory can only be edited or deleted by
-the person who shared it, or by an admin.
+copy, and you can move it back. A company memory can only be edited or deleted
+by its author, or by an admin.
 
 **Team mode turns on the moment your brain has more than one person in it**, and
 the dashboard shows the team features from that point on. There is nothing to
@@ -68,9 +70,10 @@ layers, deleted, or made visible to anyone else.
    gives you an owner identity, and files every existing memory into your
    personal layer. Your password keeps working unchanged and you do not have to
    sign in again.
-3. **Check that nothing changed.** The dashboard should look exactly as it did
-   before: no team tab content, no new prompts, all your memories present, and
-   search working as usual. Until you add someone, your brain is still solo.
+3. **Check the migration.** All your memories should still be present and search
+   should work as usual. The Team tab is now available to the owner, but the
+   capture, recall, and memory screens remain in solo mode until you enable team
+   mode or add someone.
 4. **Name the team**, then **add your first member** below.
 
 ### What the upgrade does to your existing memories
@@ -101,8 +104,9 @@ in the dashboard directly. They get their own personal layer immediately.
 
 ## What a new member can and cannot see
 
-A member joining an existing brain sees **none of your history**. They start
-empty.
+A member joining an existing brain sees **none of anyone's personal history**.
+Their personal layer starts empty, but they can see memories that were already
+deliberately placed in the company layer.
 
 | | Owner / admin | Member |
 | --- | --- | --- |
@@ -122,15 +126,15 @@ admin lets you manage *people*, not read their memories.
 Open any memory and choose to share it. It moves to the shared layer and
 everyone on the team can find it. You can move it back to personal at any time.
 
-Only the person who shared a memory — or an admin — can edit or delete it once
-it is shared. Everyone else can read it and link to it.
+Only the memory's author — or an admin — can edit or delete it once it is
+shared. Everyone else can read it and link to memories in the same layer.
 
 ### Where new memories land
 
 Each person has a capture default, set on the **Team** tab:
 
 - **Personal** — everything they capture stays private.
-- **Shared** — everything they capture goes to the team.
+- **Company** — everything they capture goes to the team.
 - **Auto** — follows the organisation default the admin has set.
 
 The composer shows which one applies before you capture, so "Auto" is never
@@ -203,23 +207,23 @@ The [`brain` CLI](https://www.npmjs.com/package/second-brain-cf-cli) takes a
 `-w, --workspace` flag on `remember`, `recall` and `list`:
 
 ```bash
-brain remember "We settled on Cloudflare Workers for the API" --workspace shared
+brain remember "We settled on Cloudflare Workers for the API" --workspace company
 brain remember "Draft feedback for Tuesday's review" --workspace personal
-brain recall "deployment decision" --workspace shared
-brain list --workspace shared --limit 20
+brain recall "deployment decision" --workspace company
+brain list --workspace company --limit 20
 ```
 
-Values are `personal` and `shared`. Leave the flag off and the brain applies
+Values are `personal` and `company`. Leave the flag off and the brain applies
 your own capture default, exactly as before — so nothing you already do
-changes. `brain list` marks shared rows with `shared · <author>`; personal rows
-are unmarked. A note captured offline keeps the layer you asked for and syncs
-into it later.
+changes. `brain list` marks company rows with `shared · <author>`; personal
+rows are unmarked. A note captured offline keeps the layer you asked for and
+syncs into it later.
 
 AI clients connected over MCP work the same way: the `remember`, `recall`,
 `list_recent` and `share` tools all accept a `workspace` argument, so you can
 tell an assistant to save something to the team layer directly. Over the REST
-API the same parameter is available on `POST /capture` and `GET /list` — see the
-[API Reference](API-Reference).
+API the same parameter is available on `POST /capture`, `GET /list`, `GET
+/recall`, and `GET /graph` — see the [API Reference](API-Reference).
 
 ## See also
 

@@ -21,16 +21,26 @@ Download the latest release for your computer:
 
 **Mac** — Open the `.dmg`, drag **Second Brain** into your Applications folder, then open it. The Mac build is signed and notarized by Apple, so it opens with no security warnings.
 
-**Windows** — Run the downloaded `.exe`. The Windows build is not yet code-signed, so Windows may show a SmartScreen "Windows protected your PC" notice on first launch — click **More info**, then **Run anyway**. (Windows code signing is in progress.)
+**Windows** — Run the downloaded `.exe`. Release installers are code-signed;
+open the signature details if you want to verify the publisher before running
+the installer.
 
 ### 3. Set up (about two minutes)
 
 Open the app and follow the on-screen steps:
 
-1. **Choose a password.** This is the key to your Second Brain — keep it somewhere safe. You'll need it to connect new tools later and to set up other computers.
-2. **Sign in to Cloudflare,** or create a free account in the same window.
-3. The app **builds your Second Brain** in your own private Cloudflare account and **connects your AI tools** for you — one-click for Claude Code and Cursor, and copy-and-paste for ChatGPT and Claude on the web.
-4. It shows your two links to keep: your **Second Brain address** (your dashboard) and your **AI connection link** (`…/mcp`).
+1. Choose whether this brain is **for you** or **for your team**. Provisioning is
+   identical; the team choice adds the team handoff and controls.
+2. **Choose a password.** This is the owner credential for your Second Brain —
+   keep it somewhere safe. Team members receive individual tokens later; do not
+   give them the owner password.
+3. **Sign in to Cloudflare,** or create a free account in the same window.
+4. The app **builds your Second Brain** in your own private Cloudflare account
+   and **connects your AI tools** for you — one-click for Claude Code and Cursor,
+   and copy-and-paste for ChatGPT and Claude on the web.
+5. It shows your two links to keep: your **Second Brain address** (your dashboard)
+   and your **AI connection link** (`…/mcp`). A team setup also points the owner
+   to the dashboard's Team tab to add members.
 
 Because the app connects your AI tools during setup, you can skip the [Connect your AI clients](#connect-your-ai-clients) section below — that step is only needed for the one-click and manual methods.
 
@@ -54,7 +64,9 @@ openssl rand -base64 32
 
 Save the token somewhere secure. You will need it to authorize AI clients and test your deployment.
 
-This `AUTH_TOKEN` is the one credential every client uses to connect. Some surfaces call it your "bearer token" and the desktop app calls it your "password"; they all mean this same value.
+This `AUTH_TOKEN` is the owner's credential. On a solo brain it is the only
+credential. On a team brain each added member receives a separate sign-in token
+and should use that token in every client they connect.
 
 Keep these values handy when Cloudflare displays the configuration form:
 
@@ -240,13 +252,17 @@ Your MCP connector URL is:
 https://YOUR-WORKER-URL/mcp
 ```
 
-Continue to the **[Connect to AI Clients](../../wiki/Connect-to-AI-Clients)** guide for setup instructions covering ChatGPT, Claude.ai, Claude Desktop, Claude Code, Codex CLI, and other MCP-compatible clients.
+Continue to the **[Connect to AI Clients](Connect-to-AI-Clients)** guide for setup instructions covering ChatGPT, Claude.ai, Claude Desktop, Claude Code, Codex CLI, and other MCP-compatible clients.
 
 Compatible clients will open a browser login page where you can authorize the connection using your `AUTH_TOKEN`. Clients that cannot open a browser can authenticate directly with:
 
 ```http
 Authorization: Bearer YOUR-AUTH-TOKEN
 ```
+
+On a team brain, replace `YOUR-AUTH-TOKEN` with the individual member token for
+the person using that client. Never append either kind of token to the URL;
+query-string authentication was removed in v3.
 
 ## Useful scripts
 
@@ -259,52 +275,13 @@ Authorization: Bearer YOUR-AUTH-TOKEN
 | `npm run db:migrate:remote` | Apply the schema to the remote D1 database |
 | `npm run vectors:create`    | Create the Vectorize index                 |
 
-<details>
-<summary><strong>Local development</strong></summary>
+## Local development
 
-Start the local Worker:
-
-```bash
-npm run dev
-```
-
-Wrangler will display a local URL similar to:
-
-```
-http://localhost:8787
-```
-
-The local database schema will be created automatically on the first request.
-
-### Test a local request
-
-Replace `YOUR-AUTH-TOKEN` with the token configured for local development:
-
-```bash
-curl -X POST http://localhost:8787/capture \
-  -H "Authorization: Bearer YOUR-AUTH-TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"content":"local second brain test","source":"test"}'
-```
-
-### Local development limitations
-
-Cloudflare Vectorize and Workers AI are remote services. During local development:
-
-- Entries can still be stored in D1
-- The dashboard and REST endpoints can still be tested
-- Embedding requests may be unavailable
-- Semantic recall may not return results
-
-Embedding failures are handled gracefully. Entries will still be stored in D1 even when vectors cannot be generated.
-
-To develop against your live Cloudflare resources, run:
-
-```bash
-npx wrangler dev --remote
-```
-
-</details>
+Vectorize and Workers AI cannot run locally, while D1 and KV should normally
+stay local so testing cannot touch production data. Follow the repository's
+[local testing guide](https://github.com/rahilp/second-brain-cloudflare/blob/main/docs/local-testing.md)
+for the mixed local/remote Wrangler configuration, isolated persistence,
+fixture import, and optional tunnel sharing.
 
 <details>
 <summary><strong>Troubleshooting</strong></summary>
@@ -322,7 +299,7 @@ Common causes:
 - Missing `Bearer` prefix
 - Extra quotation marks or spaces
 - Using the example token instead of your own
-- Token does not match the Worker secret
+- Token is neither the owner secret nor an active member token
 
 To replace the token after a one-click deployment:
 
@@ -337,6 +314,8 @@ For a manual deployment, run:
 ```bash
 npx wrangler secret put AUTH_TOKEN
 ```
+
+For an individual member, ask an admin to use **Team → Reset token** instead.
 
 ### Database table not found
 
@@ -355,7 +334,8 @@ Confirm that:
 - The Vectorize index uses `384` dimensions and the `cosine` metric
 - The Vectorize binding points to the correct index
 - Workers AI is available in your Cloudflare account
-- You are testing the deployed Worker or using `npx wrangler dev --remote`
+- You are testing the deployed Worker or using the mixed-binding setup in the
+  [local testing guide](https://github.com/rahilp/second-brain-cloudflare/blob/main/docs/local-testing.md)
 
 An index created with different dimensions or a different metric will not work correctly with the configured embedding model.
 

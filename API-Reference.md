@@ -1,6 +1,38 @@
-All endpoints require an `Authorization: Bearer YOUR_TOKEN` header except CORS preflight.
+All endpoints require an `Authorization: Bearer YOUR_TOKEN` header except CORS
+preflight and the dashboard shell at `GET /`. OAuth clients exchange an
+authorization for the same bearer identity. Query-string token authentication
+was removed in v3.
+
+On a team brain, `YOUR_TOKEN` is either the owner's `AUTH_TOKEN` or an
+individual member token. Every read is limited to that identity's personal
+workspace plus its company workspaces. Administrative routes additionally
+require the `admin` role.
 
 Error responses are standardized as `{ "ok": false, "error": "..." }` across all routes (e.g. `401 { "ok": false, "error": "Unauthorized" }`).
+
+Authentication failures also include a stable `code`:
+
+| HTTP | Code | Meaning |
+| --- | --- | --- |
+| `401` | `invalid_token` | Missing, malformed, or unknown credential |
+| `401` | `suspended` | This member exists but an admin suspended access |
+| `401` | `removed` | This member was removed from the team |
+| `403` | — | The identity is valid but lacks the required role or memory permission |
+
+## Team-aware access rules
+
+- Reads return only the caller's personal workspace and company workspaces.
+  An ID outside that scope returns `404`, not evidence that another person's
+  memory exists.
+- Company memories include author attribution. Personal memories never expose
+  an author to another identity.
+- Mutating a company memory requires its author or an admin. Other members
+  receive `403` from append, update, forget, status, and un-share operations.
+- Links must stay inside one workspace. A cross-workspace `POST /link` returns
+  `400` with code `cross_workspace_link`; share both memories or keep both
+  private before linking them.
+- Imports always restore into the caller's personal workspace. A restore never
+  publishes memories to the company layer.
 
 ---
 
@@ -23,7 +55,7 @@ Store an entry. Duplicate detection runs synchronously. Embedding happens in the
 | `content` | **Required** | — | The text to store. Rejected if missing or empty. |
 | `tags` | Optional | `[]` | Array of tags to attach to the entry |
 | `source` | Optional | `"api"` | Free-text label for where the note came from |
-| `workspace` | Optional | your capture default | **Team brains only.** `personal` or `company` — which layer the entry lands in. Ignored on a solo brain. |
+| `workspace` | Optional | your effective capture default | `personal` or `company` — which layer the entry lands in. An explicit value wins over member and organization defaults. |
 
 **Responses:**
 
@@ -164,12 +196,14 @@ All query parameters are **optional**.
 | `after` | Optional | — (no filter) | — | Only return entries created at/after this Unix ms timestamp |
 | `before` | Optional | — (no filter) | — | Only return entries created at/before this Unix ms timestamp |
 | `workspace` | Optional | — (both layers) | — | **Team brains only.** `personal` or `company` — restrict the list to one layer |
+| `actor` | Optional | — (all authors) | — | Restrict to a roster name, user ID, or `me`. Commonly paired with `workspace=company`; `me` can cover the caller's personal and company memories. |
 
 Returns a JSON array of entry objects (same filtering behavior as the `list_recent` MCP tool).
 
-On a team brain each entry also carries `workspace` (`personal` or `company`) and
-`actor_name` (who wrote it), so a client can tell shared entries from private
-ones without a second request. Both are absent on a solo brain.
+Each entry also carries `workspace` (`personal` or `company`), `can_edit`, and
+`actor_name`. The author name is populated for company memories and `null` for
+personal memories, so a client can render permissions and attribution without
+a second request.
 
 ---
 
@@ -192,6 +226,7 @@ curl "https://<your-worker-url>/recall?query=what+did+I+decide+about+pricing&top
 | `kind` | Optional | — (no filter) | `episodic` \| `semantic` | Restrict to events (`episodic`) or facts/knowledge (`semantic`). An unrecognised value is ignored rather than rejected. |
 | `hops` | Optional | `0` | clamped to `0`–`3` | Graph expansion depth. `0` returns direct matches only; `1`–`2` also surface memories linked to the matches. |
 | `full` | Optional | `0` | `1` \| `true` \| `yes` | Return each memory's complete content instead of a bounded snippet (see below) |
+| `workspace` | Optional | — (both readable layers) | `personal` \| `company` | Restrict recall to one layer. |
 
 ### Response size
 
@@ -224,6 +259,8 @@ Matches found:
       "created_at": 1718000000000,
       "updated": false,
       "hop": 0,
+      "workspace": "company",
+      "actor_name": "Ada",
       "via_provenance": null,
       "via_type": null,
       "linked_at": null,
@@ -241,6 +278,8 @@ Matches found:
 | `truncated` / `full_length` | Whether `content` was cut, and the full character count of the stored memory |
 | `score` | Relevance, normalized so the top match scores `100` |
 | `updated` | Whether the chunk that matched was an appended update block rather than the entry's original text |
+| `workspace` | `personal` or `company` on an identity-aware brain |
+| `actor_name` | Author attribution for company memories; `null` for personal memories |
 | `insight` | LLM-synthesized summary across the matches, or `null` |
 | `semantic_unavailable` | `true` when the Vectorize index is missing and these are keyword matches only |
 
@@ -358,6 +397,38 @@ Re-index failed — the entry is left completely unchanged:
 > - Content is only committed **after** re-embedding succeeds. A failed re-index leaves the memory exactly as it was rather than saving new text that could not be indexed, which would leave the entry silently unsearchable.
 > - Tags are additive here: `/update` never removes an existing tag, it only adds hashtags found in the new content.
 > - Cleanup of the old vectors is non-fatal — if it fails, the update still succeeds.
+
+---
+
+## POST /share
+
+Move one memory between the caller's personal workspace and the company
+workspace. This is a move, not a copy: the ID, relationships, and history stay
+with the one canonical row. Mirrors the MCP `share` tool.
+
+```json
+{ "id": "existing-entry-uuid", "workspace": "company" }
+```
+
+| Field | Required? | Default | Description |
+| --- | --- | --- | --- |
+| `id` | **Required** | — | Memory to move |
+| `workspace` | Optional | `company` | Target layer: `personal` or `company` |
+
+Successful moves return `status: "shared"` or `status: "unshared"`. A memory
+already in the requested layer returns `status: "no_change"`.
+
+Any member can share a memory they can mutate. Only the memory's author or an
+admin can move a company memory back to Personal. The move is audited and its
+Vectorize metadata is updated in the background.
+
+| Status | Meaning |
+| --- | --- |
+| `200 ok:true` | Moved or already in the target workspace |
+| `400 ok:false` | Missing ID, invalid workspace, or invalid JSON |
+| `403 ok:false` | Caller cannot un-share this memory |
+| `404 ok:false` | Memory is outside the caller's readable scope or does not exist |
+| `401 ok:false` | Invalid or revoked credential |
 
 ---
 
@@ -771,13 +842,62 @@ Not enough entries, or compressed too recently:
 
 ---
 
+## GET /graph
+
+Return visualization nodes and edges from the caller's readable workspaces.
+This is a dashboard endpoint and has no MCP twin.
+
+| Query param | Required? | Default | Description |
+| --- | --- | --- | --- |
+| `seed` | Optional | — | Center the graph on one readable memory |
+| `limit` | Optional | implementation ceiling | Maximum nodes; must be at least `1` |
+| `workspace` | Optional | both readable layers | `personal` or `company` |
+
+Company nodes carry `workspace: "company"` and `actor_name`. Edges are scoped
+with their workspace, so graph traversal cannot cross into another person's
+private layer.
+
+---
+
+## Team identity and administration
+
+These routes back the Team tab. Routes marked **admin** return `403` to an
+authenticated member without the admin role.
+
+| Method and path | Access | Purpose / principal fields |
+| --- | --- | --- |
+| `GET /team/me` | member | Caller profile, owner flag, member/org capture defaults, and effective default |
+| `GET /team/roster` | member | Team names plus member names and roles; no emails, counts, or suspension state |
+| `GET /team/workspaces` | member | Company workspaces the caller belongs to |
+| `POST /team/me/default-share` | member | Set own `default` to `personal`, `company`, or `inherit` |
+| `POST /team/profile` | member | Update own name/email; an admin may include another member `id` |
+| `GET /team/members` | **admin** | Full administration list and caller ID |
+| `POST /team/members` | **admin** | Create `{ name, email?, role? }`; returns the one-time plaintext token |
+| `POST /team/members/token` | **admin** | Rotate `{ id }`; returns the replacement token once |
+| `POST /team/members/suspend` | **admin** | Set `{ id, suspended }` without deleting data |
+| `POST /team/members/default-share` | **admin** | Set `{ id, default }` to `personal`, `company`, or `inherit` |
+| `POST /team/members/remove` | **admin** | Remove `{ id }`, delete that personal workspace, and retain company memories |
+| `POST /team/workspaces/rename` | **admin** | Rename `{ name, id? }`; ID defaults to the caller's primary team |
+| `GET /team/activity` | **admin** | Paged audit feed; `limit` defaults to `50`/max `100`, with `offset` |
+
+Creation and token rotation are the only calls that return a plaintext member
+token. Store or transmit it immediately; only its hash remains afterward.
+
+The activity feed combines administrative events with readable share,
+un-share, and insight decisions. It returns names rather than credential hashes
+or private memory content.
+
+---
+
 ## GET+POST /mcp
 
 MCP server endpoint using the Streamable HTTP transport. **Authentication is required** — either:
 
-- An `Authorization: Bearer <your-token>` header (your `AUTH_TOKEN`), or
-- A `?token=<your-token>` query param (less secure — can leak via browser history/logs; prefer the header where supported), or
-- A full OAuth flow via `/oauth/authorize` (for clients that support OAuth, e.g. browser-based MCP clients)
+- an `Authorization: Bearer <your-token>` header, using the owner credential or
+  an individual member token; or
+- a full OAuth flow discovered from the base `/mcp` URL.
+
+Query-string tokens are rejected in v3.
 
 Connect any MCP-compatible client using:
 ```
@@ -792,17 +912,18 @@ See [[Connect to AI Clients]] for client-specific setup instructions and config 
 
 | Tool | Parameters | Description |
 |---|---|---|
-| `remember` | `content`, `tags?` (array), `source?` | Store a note with duplicate detection |
+| `remember` | `content`, `tags?` (array), `source?`, `workspace?` (`personal` \| `company`) | Store a note with duplicate detection and optional explicit layer |
 | `append` | `id`, `addition` | Append new info to an existing entry, preserving the original |
 | `update` | `id`, `content` | Replace an entry's full content (overwrites, re-embeds) |
 | `set_status` | `id`, `status` (`canonical` \| `draft` \| `deprecated`) | Set an entry's lifecycle status. `deprecated` removes it from recall but keeps it for audit |
-| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `kind?` (`episodic` \| `semantic`), `hops?` (default `0`, range `0`–`3`) | Semantic search with chunk deduplication and reranking (recency + importance + contradiction history) |
-| `list_recent` | `n?` (default `10`, max `50`), `tag?`, `after?` (Unix ms), `before?` (Unix ms) | Chronological listing |
+| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `kind?` (`episodic` \| `semantic`), `hops?` (default `0`, range `0`–`3`), `workspace?` | Semantic search with optional personal/company restriction |
+| `list_recent` | `n?` (default `10`, max `50`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `workspace?`, `actor?` | Chronological listing; actor accepts a company author name or ID |
 | `get` | `id` | Fetch one memory in full — the follow-up when a `recall` or `list_recent` result came back `[truncated]` |
 | `forget` | `id` | Delete entry and all chunks from D1 and Vectorize |
 | `link` | `source_id`, `target_id`, `type?` (default `relates_to`) | Create an explicit relationship between two memories |
 | `unlink` | `source_id`, `target_id`, `type?` | Remove links between two memories; omit `type` to remove all of them |
 | `connections` | `id`, `type?` | List an entry's 1-hop neighbours in the relationship graph |
+| `share` | `id`, `workspace?` (`personal` \| `company`, default `company`) | Move one canonical memory between personal and company layers |
 
 > Notes:
 > - **`recall` and `list_recent` return bounded output.** Long memories come back shortened and marked with a `[truncated …]` note carrying the entry's ID, and the whole response is capped at roughly 12,000 characters — extra results are dropped with a count of how many. A result without that marker is complete. Call `get` on anything marked truncated before quoting or acting on it.

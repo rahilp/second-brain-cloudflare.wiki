@@ -113,14 +113,23 @@ This is an adaptive forgetting gate, inspired by Google's Titans research: how o
 ## Architecture
 
 ```
-POST /capture  →  duplicate/contradiction check  →  D1 insert  →  embed + chunk (background)
+POST /capture  →  resolve identity + workspace  →  duplicate/contradiction check  →  D1 insert  →  embed + chunk
 POST /append   →  D1 update (preserve + timestamp)  →  re-embed addition chunk
 POST /update   →  D1 overwrite  →  re-embed  →  delete old vectors
-GET  /list     →  D1 query (filterable by tag/after/before)
-GET  /recall   →  embed query  →  Vectorize search  →  time-decay rerank  →  D1 hydrate  →  LLM insight
+POST /share    →  move canonical row + edges  →  audit  →  restamp vector workspace
+GET  /list     →  identity-scoped D1 query (filterable by tag/time/workspace/author)
+GET  /recall   →  identity-scoped Vectorize search  →  time-decay rerank  →  D1 hydrate  →  LLM insight
 POST /forget   →  D1 delete  →  Vectorize cleanup
 GET+POST /mcp  →  MCP server  →  same shared logic as the REST routes above
 GET  /         →  web dashboard (static HTML)
 ```
 
-All storage is in your own Cloudflare account. Nothing is shared or logged externally.
+Every authenticated identity resolves to one personal workspace and the
+company workspaces it belongs to. That readable set is applied at D1 queries,
+Vectorize metadata filters, graph traversal, duplicate detection, insights,
+imports, integrations, and MCP tools. An admin role changes what a person may
+manage; it does not add another member's personal workspace to that set.
+
+All application storage is in your own Cloudflare account. The project
+maintainers cannot read or log your memories. Connected integrations contact
+only the external services you configure.

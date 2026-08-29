@@ -33,7 +33,7 @@ Go to Settings → Second Brain Sync:
 | Setting | Description | Default |
 |---|---|---|
 | Worker URL | Your Cloudflare Worker URL | — |
-| Auth token | Your AUTH_TOKEN secret | — |
+| Auth token | Owner `AUTH_TOKEN`, or your individual team-member token | — |
 | Sync mode | Tagged notes only, or all notes | Tagged only |
 | Sync tag | Frontmatter tag that marks a note for sync | `brain` |
 | Auto-sync on save | Sync automatically when you save a tagged note | Off |
@@ -42,6 +42,11 @@ Go to Settings → Second Brain Sync:
 | Show sync status | Last sync time in the status bar | On |
 
 Click **Test** after entering your URL and token to verify the connection before syncing.
+
+On a team brain, every person should configure the plugin with their own token.
+Synced notes belong to that identity and follow its effective capture default;
+sidebar search covers that person's private layer plus the company layer. Do not
+share the owner's password between vaults.
 
 ---
 
