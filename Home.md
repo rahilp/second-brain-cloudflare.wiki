@@ -9,6 +9,7 @@ The easiest way to get started is the [desktop app](https://github.com/rahilp/se
 ## Pages
 
 - [Setup Guide](Setup-Guide) — desktop app, one-click Cloudflare deploy, and manual setup
+- [Team Setup](Team-Setup) — share a brain with colleagues: two layers, roles, invites
 - [Connect to AI Clients](Connect-to-AI-Clients) — ChatGPT, Claude, Codex, Cursor, and other MCP clients
 - [Capture from Anywhere](Capture-from-Anywhere) — bookmarklet, iOS Shortcuts, share sheet
 - [Notion Integration](Notion-Integration) — mirror shared Notion pages into memory
@@ -16,8 +17,8 @@ The easiest way to get started is the [desktop app](https://github.com/rahilp/se
 - [API Reference](API-Reference) — REST endpoints, team administration, and MCP tools
 - [How It Works](How-It-Works) — semantic search, chunking, duplicate detection
 - [Web UI](Web-UI) — UI dashboard to manage your memories
-- [Team Setup](Team-Setup) — share a brain with colleagues: two layers, roles, invites
 - [How to Upgrade](How-to-Upgrade) — upgrade instructions for one-click and manual deployments
+- [Local Development](Local-Development) — run the Worker locally and share it for testing
 - [Frequently Asked Questions](Frequently-Asked-Questions)
 
 

@@ -278,8 +278,7 @@ query-string authentication was removed in v3.
 ## Local development
 
 Vectorize and Workers AI cannot run locally, while D1 and KV should normally
-stay local so testing cannot touch production data. Follow the repository's
-[local testing guide](https://github.com/rahilp/second-brain-cloudflare/blob/main/docs/local-testing.md)
+stay local so testing cannot touch production data. See [Local Development](Local-Development)
 for the mixed local/remote Wrangler configuration, isolated persistence,
 fixture import, and optional tunnel sharing.
 
@@ -334,8 +333,8 @@ Confirm that:
 - The Vectorize index uses `384` dimensions and the `cosine` metric
 - The Vectorize binding points to the correct index
 - Workers AI is available in your Cloudflare account
-- You are testing the deployed Worker or using the mixed-binding setup in the
-  [local testing guide](https://github.com/rahilp/second-brain-cloudflare/blob/main/docs/local-testing.md)
+- You are testing the deployed Worker or using the mixed-binding setup in
+  [Local Development](Local-Development)
 
 An index created with different dimensions or a different metric will not work correctly with the configured embedding model.
 

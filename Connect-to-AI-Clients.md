@@ -163,7 +163,67 @@ to v3. Do not work around that limitation by putting a token in the URL.
 - **Stale OAuth registration:** remove the MCP connection, add the base
   `/mcp` URL again, and complete a fresh sign-in.
 
-Some clients load MCP tools lazily. A connected server may not list
-`remember` or `recall` until the model attempts a tool call. Ask it to recall
-a simple query before treating a missing initial tool list as a failed
-connection.
+## Troubleshooting
+
+### Opera shows “Did you mean gmail.com?” during Authenticate
+
+Some browsers flag a **false phishing warning** when your Cloudflare account
+subdomain contains `gmail-com`. Cloudflare auto-generates that label for
+accounts linked to a Gmail address, so your Worker URL can look like:
+
+```text
+https://second-brain.your-name-gmail-com-s-account.workers.dev
+```
+
+Opera may treat `gmail-com` in the hostname as a fake Gmail site and block the
+OAuth login page before it loads.
+
+**Quick workarounds**
+
+- Click **Ignore** on Opera's warning page, then enter your password or member
+  token on the Second Brain sign-in page.
+- Use another browser (Chrome, Edge, Firefox) as your system default, or open
+  the auth link there.
+- In Cursor: remove the MCP server, add it again, then click **Connect**.
+
+**Permanent fix — change your `workers.dev` subdomain**
+
+1. Open [Workers subdomain settings](https://dash.cloudflare.com/?to=/:account/workers/subdomain) in the Cloudflare dashboard.
+2. Click **Change** next to your current subdomain.
+3. Pick a name **without** `gmail`.
+4. Update every client config to the new URL:
+
+   ```text
+   https://second-brain.YOUR-NEW-SUBDOMAIN.workers.dev/mcp
+   ```
+
+5. Remove and re-add the MCP connector in Cursor (or other clients), then
+   authenticate again.
+
+**Alternative — custom domain**
+
+Attach a domain you control under **Worker → Settings → Domains & Routes**.
+Browsers will not confuse a custom hostname with Gmail.
+
+### Stale OAuth registration in Cursor
+
+If the browser opens a plain error instead of the sign-in form (“invalid
+authorization request” or similar), Cursor may be using an old OAuth
+`client_id`. Remove the Second Brain MCP entry, add it again with the correct
+Worker URL, then authenticate once more.
+
+### Claude Code says Second Brain is “not available”
+
+Some MCP clients (notably **Claude Code**) load tool schemas **lazily**. `/mcp`
+can show **connected** while `remember` / `recall` do not appear in the
+session's visible **tool list** at first. That does **not** mean the server is
+down.
+
+**Verify with a real tool call** — ask the agent to run `recall` with a
+natural-language query. If it returns results (or “no memories found”), MCP is
+working.
+
+Only treat Second Brain as unavailable **when a tool call returns** an **error**
+(auth failure, network error, 5xx). Re-run `scripts/connect-ai-clients.sh` or
+`.ps1` if your global instructions still tell the agent to report unavailable
+without calling a tool.
