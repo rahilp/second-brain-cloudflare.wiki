@@ -127,9 +127,49 @@ OAuth URL as Claude.ai. For builds that require an MCP configuration file, use
 
 Treat the configuration file as a secret because it contains the token.
 
-## Cursor and other MCP clients
+## Cursor
 
-Prefer OAuth when the client accepts a remote MCP URL. Configure:
+Cursor connects over MCP like other compatible clients. Add the OAuth URL in
+**Cursor Settings → MCP**:
+
+```text
+https://YOUR-WORKER-URL/mcp
+```
+
+If OAuth is not available, use a bearer header — never put a token in the URL:
+
+```json
+{
+  "mcpServers": {
+    "second-brain": {
+      "url": "https://YOUR-WORKER-URL/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR-TOKEN"
+      }
+    }
+  }
+}
+```
+
+MCP alone does not tell the agent to use your brain. Install the **Cursor
+instructions** so every chat recalls first and remembers as you work:
+
+- **[Cursor Instructions](Cursor-Instructions)** — copy the user rule, optional
+  CLI fallback, and link to
+  [AI_Instructions/CURSOR_INSTRUCTIONS.md](https://github.com/rahilp/second-brain-cloudflare/blob/main/AI_Instructions/CURSOR_INSTRUCTIONS.md)
+
+Quick install (user rule, all projects):
+
+```bash
+mkdir -p ~/.cursor/rules
+curl -fsSL https://raw.githubusercontent.com/rahilp/second-brain-cloudflare/main/.cursor/rules/second-brain-memory.mdc \
+  -o ~/.cursor/rules/second-brain-memory.mdc
+```
+
+## Other MCP clients
+
+For clients that are not Cursor, Claude, ChatGPT, or the CLIs above, prefer
+OAuth when the client accepts a remote MCP URL. Configure:
 
 ```text
 https://YOUR-WORKER-URL/mcp
@@ -214,10 +254,10 @@ Worker URL, then authenticate once more.
 
 ### Claude Code says Second Brain is “not available”
 
-Some MCP clients (notably **Claude Code**) load tool schemas **lazily**. `/mcp`
-can show **connected** while `remember` / `recall` do not appear in the
-session's visible **tool list** at first. That does **not** mean the server is
-down.
+Some MCP clients (notably **Claude Code** and **Cursor**) load tool schemas
+**lazily**. `/mcp` can show **connected** while `remember` / `recall` do not
+appear in the session's visible **tool list** at first. That does **not** mean
+the server is down.
 
 **Verify with a real tool call** — ask the agent to run `recall` with a
 natural-language query. If it returns results (or “no memories found”), MCP is

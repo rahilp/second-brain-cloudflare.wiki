@@ -11,6 +11,7 @@ The easiest way to get started is the [desktop app](https://github.com/rahilp/se
 - [Setup Guide](Setup-Guide) — desktop app, one-click Cloudflare deploy, and manual setup
 - [Team Setup](Team-Setup) — share a brain with colleagues: two layers, roles, invites
 - [Connect to AI Clients](Connect-to-AI-Clients) — ChatGPT, Claude, Codex, Cursor, and other MCP clients
+- [Cursor Instructions](Cursor-Instructions) — MCP plus Cursor Rules for recall and remember
 - [Capture from Anywhere](Capture-from-Anywhere) — bookmarklet, iOS Shortcuts, share sheet
 - [Notion Integration](Notion-Integration) — mirror shared Notion pages into memory
 - [Obsidian Plugin](Obsidian-Plugin) — install, configure, sync modes
