@@ -9,19 +9,41 @@ request when you need to override the default once.
 
 ## Browser extension
 
-The [second-brain-browser-extension](https://github.com/rahilp/second-brain-browser-extension) is the fastest way to capture from a browser. One click saves the current page; highlight text first to capture your selection alongside the source.
+The [second-brain-browser-extension](https://github.com/rahilp/second-brain-browser-extension) is the fastest way to capture from a browser. One click saves the current page; highlight text first to capture your selection alongside the source. It is not on the Chrome Web Store yet (a listing is coming), so for now it installs from the repository.
 
-### Install
+It is built with [WXT](https://wxt.dev) and supports Chrome, Brave and Edge (Manifest V3) and Firefox 102+ (Manifest V2).
 
-1. Clone or download the repo
-2. Go to `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the folder
-3. On first launch, the extension opens a setup page — enter your Worker URL and auth token and click **Save**
+### Install (Chrome, Brave, Edge)
+
+1. Clone the repository and build it once (requires [Node.js](https://nodejs.org) 20+):
+
+   ```bash
+   git clone https://github.com/rahilp/second-brain-browser-extension.git
+   cd second-brain-browser-extension
+   pnpm install          # or: npm install
+   pnpm build            # → .output/chrome-mv3
+   ```
+
+2. Go to `chrome://extensions` (Edge: `edge://extensions`), enable **Developer mode**, click **Load unpacked**, and select the `.output/chrome-mv3` folder
+3. On first install, the extension opens a setup page. Enter your Worker URL and auth token, then click **Connect**. It verifies the connection against `/count` before saving your settings; update them later from the gear icon in the popup.
+
+### Install (Firefox)
+
+1. Build with `pnpm build:firefox` (output: `.output/firefox-mv2`)
+2. Go to `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...**, and select `.output/firefox-mv2/manifest.json`
+
+Temporary add-ons are removed when Firefox restarts. For a permanent install, run `pnpm zip:firefox` and either sign the zip via [addons.mozilla.org](https://addons.mozilla.org/developers/) or install it as-is in Firefox Developer Edition / ESR (with `xpinstall.signatures.required` set to `false` in `about:config`).
 
 ### Usage
 
-- **Capture a page** — click the extension icon, optionally add a note, then click **Capture**
-- **Capture a highlight** — select text on the page first; the popup shows a "Highlighted" badge and includes your selection in the saved content
-- The extension calls `/capture` with `source: "extension"` and any `#hashtags` you include in the note are auto-extracted as tags. A hashtag that is only digits — `#4821`, a ticket or PR reference — stays in the text instead, since it is a reference rather than a topic
+- **Capture a page**: click the extension icon, optionally add a note, then click **Capture**
+- **Capture a highlight**: select text on the page first; the popup shows a "Highlighted" badge and includes your selection in the saved content
+- **Quick capture**: `Alt+Shift+S` saves the current page instantly without opening the popup; `Alt+Shift+B` opens it. Both shortcuts can be changed at `chrome://extensions/shortcuts` (Firefox: `about:addons` → gear icon → **Manage Extension Shortcuts**)
+- The extension calls `/capture` with `source: "extension"` and any `#hashtags` you include in the note are auto-extracted as tags. A hashtag that is only digits (for example `#4821`, a ticket or PR reference) stays in the text instead, since it is a reference rather than a topic
+
+### Permissions
+
+`activeTab` (read the current tab's title and URL), `scripting` (read your selection, show the toast notification), `storage` (save your Worker URL and token locally), and `host_permissions: <all_urls>` (your Worker can be on any domain). The extension never reads a full page, your history or your other tabs, and it sends nothing anywhere except your own Worker.
 
 ---
 
