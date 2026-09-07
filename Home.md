@@ -12,7 +12,7 @@ The easiest way to get started is the [desktop app](https://github.com/rahilp/se
 - [Team Setup](Team-Setup) — share a brain with colleagues: two layers, roles, invites
 - [Connect to AI Clients](Connect-to-AI-Clients) — ChatGPT, Claude, Codex, Cursor, and other MCP clients
 - [Cursor Instructions](Cursor-Instructions) — MCP plus Cursor Rules for recall and remember
-- [Capture from Anywhere](Capture-from-Anywhere) — bookmarklet, iOS Shortcuts, share sheet
+- [Capture from Anywhere](Capture-from-Anywhere) — bookmarklet, iOS Shortcuts, share sheet, email and calendar capture
 - [Notion Integration](Notion-Integration) — mirror shared Notion pages into memory
 - [Obsidian Plugin](Obsidian-Plugin) — install, configure, sync modes
 - [API Reference](API-Reference) — REST endpoints, team administration, and MCP tools

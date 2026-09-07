@@ -83,7 +83,7 @@ Keep these values handy when Cloudflare displays the configuration form:
 
 Cloudflare will:
 
-- Fork the repository into your GitHub account
+- Create a standalone copy of the repository in your GitHub account (not a git fork, so GitHub's "Sync fork" button will not appear)
 - Create the D1 database
 - Create the Vectorize index
 - Create the OAuth KV namespace
@@ -99,7 +99,7 @@ For developers who want full control. Use this path if you want to deploy from a
 
 ### Prerequisites
 
-- Node.js 18 or newer
+- Node.js 22 or newer (required by the pinned Wrangler version this project uses)
 - npm
 - Git
 - A [Cloudflare account](https://dash.cloudflare.com/sign-up) (free tier is sufficient for personal use)
@@ -133,7 +133,7 @@ Copy the generated `database_id` into the D1 binding in `wrangler.jsonc`:
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "second-brain",
+      "database_name": "second-brain-db",
       "database_id": "YOUR-DATABASE-ID"
     }
   ]

@@ -166,6 +166,21 @@ curl -fsSL https://raw.githubusercontent.com/rahilp/second-brain-cloudflare/main
   -o ~/.cursor/rules/second-brain-memory.mdc
 ```
 
+## Windsurf
+
+Windsurf is an MCP-compatible client. Add the connector URL in Windsurf's MCP
+server settings (Cascade → MCP Servers):
+
+```text
+https://YOUR-WORKER-URL/mcp
+```
+
+Windsurf opens the hosted OAuth sign-in page the same way Cursor and Claude do;
+enter your password or member token there. If your Windsurf version instead
+asks for a raw JSON config entry, use the same header-based fallback as the
+"Other MCP clients" section below, with `Authorization: Bearer YOUR-TOKEN`.
+Never put the token in the URL.
+
 ## Other MCP clients
 
 For clients that are not Cursor, Claude, ChatGPT, or the CLIs above, prefer

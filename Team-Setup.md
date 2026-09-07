@@ -97,7 +97,11 @@ layers, deleted, or made visible to anyone else.
    hash — nobody, including you, can retrieve it afterwards. If you lose it, use
    **Reset token** to issue a new one.
 4. Send it to them with **Copy invite message**, which fills in your Worker URL
-   and instructions, or the email option.
+   and instructions and copies it to your clipboard, or **Email invite**
+   (shown once you enter an email for them), which opens the same message as
+   a draft in your own mail client. Second Brain does not send anything
+   itself either way: you copy the message and paste it, or you open the
+   draft and hit send.
 
 They sign in by entering the Worker URL and that token — in the desktop app, or
 in the dashboard directly. They get their own personal layer immediately.
@@ -203,21 +207,12 @@ free-tier budgets — a handful of people is comfortable.
 
 ## Using the CLI and other clients with layers
 
-The [`brain` CLI](https://www.npmjs.com/package/second-brain-cf-cli) takes a
-`-w, --workspace` flag on `remember`, `recall` and `list`:
-
-```bash
-brain remember "We settled on Cloudflare Workers for the API" --workspace company
-brain remember "Draft feedback for Tuesday's review" --workspace personal
-brain recall "deployment decision" --workspace company
-brain list --workspace company --limit 20
-```
-
-Values are `personal` and `company`. Leave the flag off and the brain applies
-your own capture default, exactly as before — so nothing you already do
-changes. `brain list` marks company rows with `shared · <author>`; personal
-rows are unmarked. A note captured offline keeps the layer you asked for and
-syncs into it later.
+The [`brain` CLI](https://www.npmjs.com/package/second-brain-cf-cli) (0.1.0,
+the only version published) does not yet have a `--workspace` flag on
+`remember`, `recall`, or `list`, and `brain list` does not mark which rows are
+shared. Every CLI capture uses your own capture default, the same as an
+unqualified capture from any other client. To target a specific layer today,
+use an MCP client or the REST API's `workspace` parameter instead (see below).
 
 AI clients connected over MCP work the same way: the `remember`, `recall`,
 `list_recent` and `share` tools all accept a `workspace` argument, so you can

@@ -20,15 +20,16 @@ Brain removes the hashtags from the content and stores them as tags. A
 numbers-only hashtag such as `#4821` remains in the text.
 
 After capture, the receipt explains whether the memory was stored, merged,
-replaced an older contradiction, or flagged as a near duplicate.
+replaced an outdated memory, flagged as disagreeing with something older, kept
+as a draft, or flagged as a near duplicate.
 
 On a team brain the layer picker offers:
 
-- **Auto** — use your member override, then the organization default;
+- **Default** — use your member override, then the organization default;
 - **Personal** — keep this capture private;
-- **Company** — share this capture with the team.
+- **Shared** — share this capture with the team (writes to the company layer).
 
-An explicit Personal or Company choice applies only to that capture and always
+An explicit Personal or Shared choice applies only to that capture and always
 wins over configured defaults.
 
 ### Recall
@@ -143,6 +144,10 @@ Afterward, use **Make searchable** to rebuild missing embeddings.
 The dashboard is responsive and can be installed on a phone's home screen.
 The [iOS Shortcuts](Capture-from-Anywhere#ios-shortcuts) remain the fastest
 voice, text, and share-sheet capture paths.
+
+The sidebar footer also offers a **Download the app** button linking to the
+latest macOS or Windows installer. It is hidden on mobile browsers and inside
+the desktop app itself.
 
 ## Signing out or changing credentials
 

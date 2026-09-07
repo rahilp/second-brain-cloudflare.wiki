@@ -56,6 +56,8 @@ Store an entry. Duplicate detection runs synchronously. Embedding happens in the
 | `tags` | Optional | `[]` | Array of tags to attach to the entry |
 | `source` | Optional | `"api"` | Free-text label for where the note came from |
 | `workspace` | Optional | your effective capture default | `personal` or `company` — which layer the entry lands in. An explicit value wins over member and organization defaults. |
+| `team` | Optional | primary team | When `workspace` is `company` on a multi-team brain, which team workspace (id from `list_teams`) |
+| `volatility` | Optional | (omitted) | `durable`, `state`, or `volatile`: how likely the fact is to stop being true. Folded into the entry's tags. |
 
 **Responses:**
 
@@ -137,6 +139,7 @@ Append new information to an existing entry. The original content is preserved a
 |---|---|---|
 | `id` | **Required** | UUID of the entry to append to. Rejected (`400`) if missing/empty. |
 | `addition` | **Required** | Text to append. Rejected (`400`) if missing/empty. |
+| `volatility` | Optional | `durable`, `state`, or `volatile`: how likely the fact is to stop being true. Folded into the entry's tags. |
 
 **Responses:**
 
@@ -196,6 +199,7 @@ All query parameters are **optional**.
 | `after` | Optional | — (no filter) | — | Only return entries created at/after this Unix ms timestamp |
 | `before` | Optional | — (no filter) | — | Only return entries created at/before this Unix ms timestamp |
 | `workspace` | Optional | — (both layers) | — | **Team brains only.** `personal` or `company` — restrict the list to one layer |
+| `team` | Optional | primary team | (none) | When `workspace=company` on a multi-team brain, restrict to one team (id from `list_teams`) |
 | `actor` | Optional | — (all authors) | — | Restrict to a roster name, user ID, or `me`. Commonly paired with `workspace=company`; `me` can cover the caller's personal and company memories. |
 
 Returns a JSON array of entry objects (same filtering behavior as the `list_recent` MCP tool).
@@ -227,6 +231,7 @@ curl "https://<your-worker-url>/recall?query=what+did+I+decide+about+pricing&top
 | `hops` | Optional | `0` | clamped to `0`–`3` | Graph expansion depth. `0` returns direct matches only; `1`–`2` also surface memories linked to the matches. |
 | `full` | Optional | `0` | `1` \| `true` \| `yes` | Return each memory's complete content instead of a bounded snippet (see below) |
 | `workspace` | Optional | — (both readable layers) | `personal` \| `company` | Restrict recall to one layer. |
+| `team` | Optional | primary team | (none) | When `workspace=company` on a multi-team brain, restrict to one team (id from `list_teams`) |
 
 ### Response size
 
@@ -305,7 +310,7 @@ Nothing found:
 
 If the Vectorize index is missing, `semantic_unavailable` is `true` and `message` instead explains that semantic search is unavailable and how to fix it. Recall still returns keyword matches in that state rather than failing.
 
-Two categories of entry are always excluded from recall regardless of score: those marked `status:deprecated` (see [POST /status](#post-status)) and unconfirmed `auto-pattern` entries awaiting review.
+Two categories of entry are always excluded from recall regardless of score: those marked `status:deprecated` (see [POST /status](#post-status)) and unconfirmed `auto-insight` entries awaiting review (`auto-pattern` is the same exclusion, kept only for entries written before the rename).
 
 | Status | Meaning |
 |---|---|
@@ -366,6 +371,8 @@ Replace an entry's content (re-extracts hashtags as tags and re-embeds it). Unli
 |---|---|---|
 | `id` | **Required** | UUID of the entry to overwrite. Rejected (`400`) if missing/empty. |
 | `content` | **Required** | New content. Replaces the existing text entirely and the entry is re-embedded. Any `#hashtags` are stripped out of the text and **merged into** the entry's existing tags. Rejected (`400`) if missing/empty. |
+| `tags` | Optional | Array of strings. Omit to leave existing tags alone (hashtags still merge in). Pass an array to **replace** the entry's tag set outright, including removing tags not in the array. |
+| `volatility` | Optional | `durable`, `state`, or `volatile`: folded into the entry's tags the same way as `/capture`. |
 
 **Responses:**
 
@@ -395,7 +402,7 @@ Re-index failed — the entry is left completely unchanged:
 
 > Notes:
 > - Content is only committed **after** re-embedding succeeds. A failed re-index leaves the memory exactly as it was rather than saving new text that could not be indexed, which would leave the entry silently unsearchable.
-> - Tags are additive here: `/update` never removes an existing tag, it only adds hashtags found in the new content.
+> - Omit `tags` and the existing set is only ever added to via hashtags found in the new content. Pass `tags` explicitly to replace the set outright, including removals.
 > - Cleanup of the old vectors is non-fatal — if it fails, the update still succeeds.
 
 ---
@@ -414,6 +421,7 @@ with the one canonical row. Mirrors the MCP `share` tool.
 | --- | --- | --- | --- |
 | `id` | **Required** | — | Memory to move |
 | `workspace` | Optional | `company` | Target layer: `personal` or `company` |
+| `team` | Optional | primary team | When `workspace` is `company` on a multi-team brain, which team workspace (id from `list_teams`) |
 
 Successful moves return `status: "shared"` or `status: "unshared"`. A memory
 already in the requested layer returns `status: "no_change"`.
@@ -520,6 +528,8 @@ Self-link:
 |---|---|
 | `200 ok:true` | Edge created, or an existing identical edge was kept |
 | `400 ok:false` | Missing `source_id`/`target_id`, unknown `type`, self-link, or invalid JSON body |
+| `400 ok:false code:cross_workspace_link` | The two entries are in different workspaces |
+| `400 ok:false code:kind_not_allowed` | `decided` or `follows` requires both entries classified `episodic` |
 | `401` | Invalid auth token |
 
 > Notes:
@@ -650,7 +660,13 @@ curl "https://<your-worker-url>/entry?id=uuid-v4" -H "Authorization: Bearer YOUR
     "recall_count": 7,
     "contradiction_wins": 1,
     "contradiction_losses": 0,
-    "indexed": true
+    "indexed": true,
+    "workspace": "personal",
+    "actor_name": "Ada",
+    "can_edit": true,
+    "timeline": [
+      { "event": "created", "created_at": 1767225600000, "actor_name": "Ada", "payload": {} }
+    ]
   }
 }
 ```
@@ -662,6 +678,10 @@ curl "https://<your-worker-url>/entry?id=uuid-v4" -H "Authorization: Bearer YOUR
 | `recall_count` | How many times this entry has been returned by a recall |
 | `contradiction_wins` / `contradiction_losses` | How often this entry has superseded another, and been superseded. A non-zero `losses` means something newer disagreed with it |
 | `indexed` | Whether the entry has vectors. `false` means recall cannot find it — `POST /vectorize-pending` fixes that |
+| `workspace` | `personal` or `company` |
+| `actor_name` | Who wrote it, resolved from the roster |
+| `can_edit` | Whether the caller may edit or forget this entry (the same check the mutation routes enforce) |
+| `timeline` | Array of audit events: `{ event, created_at, actor_name, payload }` |
 
 `kind:`, `status:` and `volatility:` travel inside `tags`; the dashboard renders them as plain language rather than showing the tags.
 
@@ -765,7 +785,7 @@ curl "https://<your-worker-url>/stats" -H "Authorization: Bearer YOUR_TOKEN"
     { "tag": "work", "count": 27 }
   ],
   "unvectorized": 0,
-  "vectorize_grace_ms": 60000,
+  "vectorize_grace_ms": 300000,
   "unclassified": 4
 }
 ```
@@ -852,10 +872,105 @@ This is a dashboard endpoint and has no MCP twin.
 | `seed` | Optional | — | Center the graph on one readable memory |
 | `limit` | Optional | implementation ceiling | Maximum nodes; must be at least `1` |
 | `workspace` | Optional | both readable layers | `personal` or `company` |
+| `team` | Optional | primary team | When `workspace=company` on a multi-team brain, restrict to one team (id from `list_teams`) |
 
 Company nodes carry `workspace: "company"` and `actor_name`. Edges are scoped
 with their workspace, so graph traversal cannot cross into another person's
 private layer.
+
+---
+
+## GET /export
+
+Full backup of every entry and edge the caller can read (their personal
+workspace plus their company workspaces). No parameters.
+
+```bash
+curl "https://<your-worker-url>/export" -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "ok": true,
+  "exported_at": 1718000000000,
+  "version": 2,
+  "entries": [
+    {
+      "id": "uuid-v4",
+      "content": "The pricing floor is $6k per project.",
+      "tags": ["work", "pricing"],
+      "source": "api",
+      "created_at": 1718000000000,
+      "updated_at": 1718000000000,
+      "recall_count": 0,
+      "importance_score": 0,
+      "contradiction_wins": 0,
+      "contradiction_losses": 0
+    }
+  ],
+  "edges": [
+    { "source_id": "uuid-a", "target_id": "uuid-b", "type": "supersedes", "weight": 1, "provenance": "explicit", "created_at": 1718000000000 }
+  ]
+}
+```
+
+Vectors are not included; an import re-embeds on the way back in.
+
+---
+
+## POST /import
+
+Round-trip counterpart to `GET /export`. Restores entries and edges from a
+previously exported payload. Always lands in the **caller's own personal
+workspace**. A restore is not a share, and it never publishes memories to the
+company layer.
+
+Paged: one call processes `entries[offset .. offset+limit)`, then, once
+entries are exhausted, `edges[edge_offset .. edge_offset+limit)`. Resend the
+same payload with the returned `next_offset`/`next_edge_offset` until both
+`remaining_entries` and `remaining_edges` are `0`. Existing ids and edges are
+skipped on a re-run, so paging is safe to repeat.
+
+```bash
+curl -X POST "https://<your-worker-url>/import?limit=50&offset=0&edge_offset=0" \
+  -H "Authorization: Bearer YOUR_TOKEN" -H "Content-Type: application/json" \
+  -d '{"entries": [...], "edges": [...]}'
+```
+
+| Query param | Required? | Default | Description |
+|---|---|---|---|
+| `limit` | Optional | `40` | Rows to process per call, capped at `1000` |
+| `offset` | Optional | `0` | Entry offset to resume from |
+| `edge_offset` | Optional | `0` | Edge offset to resume from (only advances once entries are done) |
+
+**Response:**
+```json
+{
+  "ok": true,
+  "imported": 50,
+  "skipped": 0,
+  "failed": 0,
+  "edges_imported": 0,
+  "edges_skipped": 0,
+  "edges_failed": 0,
+  "remaining_entries": 12,
+  "remaining_edges": 3,
+  "next_offset": 50,
+  "next_edge_offset": 0,
+  "results": [],
+  "vectorize_hint": "POST /vectorize-pending until remaining is 0"
+}
+```
+
+Vectors are not restored during import. Call `POST /vectorize-pending` after
+a restore completes to backfill them.
+
+| Status | Meaning |
+|---|---|
+| `200 ok:true` | Page processed; check `remaining_entries`/`remaining_edges` for whether more pages remain |
+| `400 ok:false` | Invalid JSON body or malformed payload |
+| `401` | Invalid auth token |
 
 ---
 
@@ -912,23 +1027,25 @@ See [[Connect to AI Clients]] for client-specific setup instructions and config 
 
 | Tool | Parameters | Description |
 |---|---|---|
-| `remember` | `content`, `tags?` (array), `source?`, `workspace?` (`personal` \| `company`) | Store a note with duplicate detection and optional explicit layer |
-| `append` | `id`, `addition` | Append new info to an existing entry, preserving the original |
-| `update` | `id`, `content` | Replace an entry's full content (overwrites, re-embeds) |
+| `remember` | `content`, `tags?` (array), `source?`, `volatility?`, `workspace?` (`personal` \| `company`), `team?` | Store a note with duplicate detection and optional explicit layer |
+| `append` | `id`, `addition`, `volatility?` | Append new info to an existing entry, preserving the original |
+| `update` | `id`, `content`, `tags?` (array, replaces the set), `volatility?` | Replace an entry's full content (overwrites, re-embeds) |
 | `set_status` | `id`, `status` (`canonical` \| `draft` \| `deprecated`) | Set an entry's lifecycle status. `deprecated` removes it from recall but keeps it for audit |
-| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `kind?` (`episodic` \| `semantic`), `hops?` (default `0`, range `0`–`3`), `workspace?` | Semantic search with optional personal/company restriction |
-| `list_recent` | `n?` (default `10`, max `50`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `workspace?`, `actor?` | Chronological listing; actor accepts a company author name or ID |
+| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `kind?` (`episodic` \| `semantic`), `hops?` (default `0`, range `0`–`3`), `workspace?`, `team?` | Semantic search with optional personal/company restriction |
+| `list_recent` | `n?` (default `10`, max `50`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `workspace?`, `team?`, `actor?` | Chronological listing; actor accepts a company author name or ID |
 | `get` | `id` | Fetch one memory in full — the follow-up when a `recall` or `list_recent` result came back `[truncated]` |
 | `forget` | `id` | Delete entry and all chunks from D1 and Vectorize |
 | `link` | `source_id`, `target_id`, `type?` (default `relates_to`) | Create an explicit relationship between two memories |
 | `unlink` | `source_id`, `target_id`, `type?` | Remove links between two memories; omit `type` to remove all of them |
 | `connections` | `id`, `type?` | List an entry's 1-hop neighbours in the relationship graph |
-| `share` | `id`, `workspace?` (`personal` \| `company`, default `company`) | Move one canonical memory between personal and company layers |
+| `share` | `id`, `workspace?` (`personal` \| `company`, default `company`), `team?` | Move one canonical memory between personal and company layers |
+| `list_teams` | none | List the shared teams the caller belongs to, with names and workspace ids. Call before `remember`/`share`/`recall` with `workspace: "company"` when the team is not named. |
 
 > Notes:
 > - **`recall` and `list_recent` return bounded output.** Long memories come back shortened and marked with a `[truncated …]` note carrying the entry's ID, and the whole response is capped at roughly 12,000 characters — extra results are dropped with a count of how many. A result without that marker is complete. Call `get` on anything marked truncated before quoting or acting on it.
 > - `recall`'s REST counterpart (`GET /recall`) clamps `topK` to `1`–`20` with a default of `5`; `list_recent`'s REST counterpart (`GET /list`) defaults `n` to `20` with a max of `100` (the MCP tool itself defaults to `10`/max `50`).
 > - `remember` defaults `source` to `claude`, whereas `POST /capture` defaults it to `api`.
+> - `team` (id from `list_teams`) targets one company workspace on a multi-team brain, used together with `workspace: "company"`. Omit it on a single-team brain. The REST equivalents (`POST /capture`, `POST /share`, `GET /recall`, `GET /list`, `GET /graph`) accept the same `team` parameter.
 
 ---
 

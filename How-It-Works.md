@@ -18,15 +18,13 @@ Time-decay reranking solves this by applying exponential decay to match scores b
 
 **How it works:**
 - `recall` retrieves 3x more semantic matches than requested (e.g., top 15 for topK=5)
-- Each match's score is multiplied by a recency factor: `e^(-age / 7 days)`
+- Each match's score is multiplied by a recency factor that decays toward a floor, not zero: `recencyFloor + (1 - recencyFloor) * e^(-age / halfLife)`
 - Results are re-sorted by the adjusted score
 - Deduplication and final topK selection happen after reranking
 
-**Decay curve (7-day half-life):**
-- Fresh (today) → 100% of semantic score
-- 7 days old → 50%
-- 14 days old → 25%
-- 30 days old → ~6%
+**The half-life depends on the entry's tag:** 7 days for `task`, 90 days for `work`, 180 days for `context`, 30 days by default.
+
+**The floor depends on volatility, importance, and status:** 0.9 for canonical, durable, or `importance_score >= 4` entries; 0.15 for volatile or `task` entries; 0.6 by default. A strong old match can never be buried entirely, only outranked by fresher ties.
 
 The practical result: semantic search finds the right *topic*, time decay finds the right *version*. Old high-scoring matches can still surface if nothing recent is relevant, but fresh updates naturally win when the semantic scores are close.
 
@@ -53,7 +51,7 @@ Chunking solves both problems by splitting long content into overlapping segment
 
 ## Duplicate detection, contradictions, and smart merging
 
-Before storing, the first 500 characters of every entry are embedded and checked against existing vectors — and an LLM call checks whether the new note contradicts or overlaps with an existing one. Several outcomes are possible:
+Before storing, a representative sample of the entry is embedded and checked against existing vectors (the whole note if it's 1,500 characters or fewer, otherwise 500 characters each from the start, middle, and end), and an LLM call checks whether the new note contradicts or overlaps with an existing one. Several outcomes are possible:
 
 | Outcome | What happens |
 |---|---|
@@ -64,7 +62,7 @@ Before storing, the first 500 characters of every entry are embedded and checked
 | **Flagged** (similarity 85–95%) | Stored as a new entry tagged `duplicate-candidate`, with the matching entry's ID and score returned |
 | **Unique** (similarity < 85%) | Stored normally |
 
-A few safeguards: high-importance memories (`importance_score >= 4`) are protected from being silently merged or replaced — they're flagged instead so nothing critical gets overwritten without your awareness. Memories you've marked **canonical** get the same protection in a contradiction: the canonical version always wins, and the conflicting newcomer is kept as a `draft` rather than overwriting it.
+A few safeguards: high-importance memories (`importance_score >= 4`) are protected from being silently merged or replaced — they're flagged instead so nothing critical gets overwritten without your awareness. Memories you've marked **canonical** get the same protection in a contradiction: the canonical version always wins, and the conflicting newcomer is kept as a `draft` rather than overwriting it. Transcript-sourced entries get the same protection against conflicting content from a different source: a session log saying "we decided X… actually Y" is not treated as evidence that an existing memory of X is wrong, so the transcript's version becomes a draft instead of overwriting it.
 
 This prevents the brain from filling up with repeated or conflicting context — the same article saved twice from the bookmarklet, Claude storing similar notes across sessions, or "the meeting is Tuesday" sitting around after you've since said "actually it moved to Wednesday."
 
@@ -98,7 +96,7 @@ When information changes, `append` adds a timestamped update to an existing entr
 
 ## Semantic compression
 
-High-volume tags accumulate dozens of small, repetitive notes that crowd out more useful memories in `recall`. A nightly cron job (and the on-demand `/digest` endpoint) compresses a tag's *compressible* entries into a single synthesized digest: the LLM writes one cohesive paragraph describing the current state of that area, stored as a new `synthesized` entry, and the source entries are tagged `rolled-up` (which also drops their recall weight to 0.4×).
+High-volume tags accumulate dozens of small, repetitive notes that crowd out more useful memories in `recall`. A nightly cron job (limited to the 4 highest-volume tags per run) and the on-demand `/digest` endpoint compress a tag's *compressible* entries into a single synthesized digest, but only once at least 10 eligible entries have accumulated for that tag in a workspace: the LLM writes one cohesive paragraph describing the current state of that area, stored as a new `synthesized` entry, and the source entries are tagged `rolled-up` (which also drops their recall weight to 0.4×).
 
 Not every memory is compressible. An entry is **protected** — kept whole and full-weight — when any of these hold:
 
@@ -118,7 +116,7 @@ POST /append   →  D1 update (preserve + timestamp)  →  re-embed addition chu
 POST /update   →  D1 overwrite  →  re-embed  →  delete old vectors
 POST /share    →  move canonical row + edges  →  audit  →  restamp vector workspace
 GET  /list     →  identity-scoped D1 query (filterable by tag/time/workspace/author)
-GET  /recall   →  identity-scoped Vectorize search  →  time-decay rerank  →  D1 hydrate  →  LLM insight
+GET  /recall   →  identity-scoped Vectorize search  →  time-decay rerank  →  MMR diversity rerank  →  optional graph-hop expansion  →  D1 hydrate  →  LLM insight
 POST /forget   →  D1 delete  →  Vectorize cleanup
 GET+POST /mcp  →  MCP server  →  same shared logic as the REST routes above
 GET  /         →  web dashboard (static HTML)

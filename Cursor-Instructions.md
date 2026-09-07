@@ -69,7 +69,7 @@ brain recall "User wants to X about Y — what should I know?"
 brain remember "condensed summary" --tags work,my-project
 ```
 
-Install with `npm install -g second-brain-cf-cli`, then run `brain setup`.
+Install with `npm install -g second-brain-cf-cli`. On first run, `brain` prompts for your Worker URL and token.
 
 ## What the instructions require
 
@@ -81,8 +81,8 @@ Every session:
 3. **Recall before recommending or re-asking** — avoid duplicate advice.
 4. **Never use Cursor's built-in memory** for facts that belong in Second Brain.
 
-On team brains, memory tools accept `workspace: personal | company` when
-capturing or searching a specific layer. See [Team Setup](Team-Setup).
+On team brains, memory tools accept `workspace: personal | company` and, for
+multi-team brains, a `team` id from `list_teams`. See [Team Setup](Team-Setup).
 
 ## Troubleshooting
 

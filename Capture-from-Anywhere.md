@@ -146,3 +146,28 @@ Go to Settings → Accessibility → Touch → Back Tap → Double Tap → selec
 ## Notion
 
 Want whole Notion pages in your brain rather than one-off notes? The **[Notion Integration](Notion-Integration)** mirrors any page you share with it into memory and keeps it synced as you edit it in Notion.
+
+---
+
+## Email and calendar capture
+
+Unlike the push-based methods above, email and calendar are *pull* integrations, connected from **Settings → Integrations** in your dashboard (admin-only on a team brain, same as Notion). Both sync hourly on the same integration cron as Notion, or on demand via **Sync now**.
+
+### Email (Gmail, iCloud Mail)
+
+Connects your inbox over IMAP with an app password, not OAuth. Setup:
+
+- **Gmail**: create an app password (Google Account → Security → 2-Step Verification → App passwords; requires 2-Step Verification and IMAP enabled), then enter your Gmail address and that password.
+- **iCloud Mail**: generate an app-specific password at appleid.apple.com → Sign-In and Security, then enter your iCloud email and that password.
+
+It's read-only and append-only: qualifying messages are captured once, deduped by `Message-ID`, and kept. There's no delete or update sweep, since email doesn't get cancelled the way a calendar event does. Bulk and automated senders (mailing lists, no-reply senders, marketing campaigns) are filtered out by their headers before anything is stored. The first sync looks back 7 days; later syncs re-scan a 2-day overlap window. Message bodies are capped at 4,000 characters and messages larger than 1MB are skipped.
+
+### Calendar (Google, Outlook, iCloud)
+
+Connects each provider's **secret iCal subscription URL**, not CalDAV, not OAuth:
+
+- **Google Calendar**: Settings → your calendar → Integrate calendar → copy the "Secret address in iCal format".
+- **Outlook Calendar**: Settings → Calendar → Shared calendars → Publish a calendar, then copy the ICS link (work/school accounts may have publishing disabled).
+- **iCloud Calendar**: right-click the calendar → Share Calendar → enable Public Calendar → copy the webcal link.
+
+Upcoming events (the next 30 days) are live-mirrored, so a cancellation deletes the memory. Past events freeze into a historical log kept for up to 180 days, except past instances of a recurring event (like a daily standup), which age out immediately instead of accumulating.

@@ -64,11 +64,11 @@ AUTH_TOKEN=your_token_here
 npx wrangler dev -c wrangler.mine.jsonc --port 8788 --persist-to /tmp/sb-local
 ```
 
-Or use the repository script:
-
-```bash
-npm run dev
-```
+`npm run dev` is not an equivalent shortcut for the command above: it runs
+plain `wrangler dev` against `wrangler.jsonc`, with no `-c wrangler.mine.jsonc`,
+no `--port 8788`, and no `--persist-to`. Vectorize and Workers AI will not be
+bound remotely. Use the `npx wrangler dev` command above with `-c
+wrangler.mine.jsonc`, or edit the `dev` script to point at your override file.
 
 Check it came up, and that Vectorize really is connected:
 
@@ -85,8 +85,11 @@ Open `http://localhost:8788` and sign in with the Worker URL and that token.
 An empty brain proves the plumbing and nothing else. Either:
 
 ```bash
-# a throwaway brain with varied memories
-node scripts/seed-test-brain.mjs
+# a throwaway brain with varied memories: this seeds a DEPLOYED workers.dev
+# brain, not the local wrangler dev instance; the script requires --url and
+# --token (or SB_URL / SB_TOKEN) and refuses any URL that is not a plain
+# workers.dev origin, so it cannot be pointed at http://localhost:8788
+node scripts/seed-test-brain.mjs --url https://<sub>.<sub>.workers.dev --token <token>
 ```
 
 or, to rehearse against a copy of a real brain **without touching it**:

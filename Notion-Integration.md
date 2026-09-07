@@ -45,8 +45,8 @@ Sharing a page also shares **all of its sub-pages**, so point the connection at 
 3. On a team brain, choose whether mirrored pages belong in the owner's
    **Personal** layer or the shared **Company** layer. The choice applies to the
    connection, not to whichever admin happens to run a later sync.
-4. The dashboard validates the secret against Notion and, once accepted, shows **Connected to `<your workspace name>`**.
-5. Click **Sync now** to pull your shared pages immediately, or wait for the automatic scheduler.
+4. The dashboard validates the secret against Notion and, once accepted, the Notion card's badge shows your workspace name.
+5. Connecting automatically kicks off the first sync, so your shared pages start appearing right away. Click **Sync now** any time afterward to pull again on demand.
 
 That's it. Synced pages appear in your recent memories tagged `notion`, and become searchable via recall from any connected AI client.
 
@@ -57,7 +57,7 @@ That's it. Synced pages appear in your recent memories tagged `notion`, and beco
 Each shared page becomes one memory:
 
 - **Title and URL lead the content** — the memory begins with `# Page Title` and the page's Notion URL, followed by the page body. This sharpens semantic search and lets recall results link back to the live page.
-- **The body is flattened to Markdown** — headings, bullet and numbered lists, to-dos, quotes, callouts, code blocks, and dividers are preserved. Nested content (indented bullets, toggle bodies) is captured **one level deep**; very deep or very large trees are truncated (content is capped at ~8,000 characters per page) to stay within Cloudflare Workers' request budget.
+- **The body is flattened to Markdown** — headings, bullet and numbered lists, to-dos, quotes, callouts, code blocks, and dividers are preserved. Nested content (indented bullets, toggle bodies) is captured **one level deep**; very deep or very large trees are truncated (content is capped at ~8,000 characters per page) to stay within Cloudflare Workers' request budget. Non-text blocks (images, files, embeds, tables) have no rich text to flatten, so they are not captured at all; only text-bearing blocks make it into the mirrored memory.
 - **Sub-pages sync as their own memories** — a child page that you've shared becomes its own entry rather than being inlined into its parent, so each page is searchable on its own.
 - **Tag and source** — every mirrored memory carries the tag `notion` and source `notion`, so you can filter your whole Notion set with a `tag:notion` recall.
 

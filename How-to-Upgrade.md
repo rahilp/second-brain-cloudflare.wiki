@@ -16,6 +16,8 @@ The [desktop app](https://github.com/rahilp/second-brain-cloudflare/releases/lat
 
 **If you already use the app:** it checks your deployed version on launch and offers the upgrade automatically — accept the prompt, sign in to Cloudflare when asked, done.
 
+> On a team brain, only the owner's device is offered the update prompt. Other members' computers do not see it even if the Worker is behind.
+
 **If you don't have the app yet:**
 
 1. [Download it](https://github.com/rahilp/second-brain-cloudflare/releases/latest) and open it.
@@ -51,7 +53,7 @@ The push triggers Cloudflare's connected build, which redeploys the Worker autom
 
 ---
 
-## Manual Deploy (fork + terminal)
+## Manual Deploy (local clone + terminal)
 
 If you deploy from your machine:
 
