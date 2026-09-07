@@ -166,20 +166,83 @@ curl -fsSL https://raw.githubusercontent.com/rahilp/second-brain-cloudflare/main
   -o ~/.cursor/rules/second-brain-memory.mdc
 ```
 
-## Windsurf
+## Devin Desktop (formerly Windsurf)
 
-Windsurf is an MCP-compatible client. Add the connector URL in Windsurf's MCP
-server settings (Cascade → MCP Servers):
+The editor formerly called Windsurf was renamed Devin Desktop by Cognition on
+2 June 2026. Its default agent, Devin Local, reads MCP servers from the Devin
+CLI configuration.
 
-```text
-https://YOUR-WORKER-URL/mcp
+Add Second Brain with the `devin` CLI:
+
+```bash
+devin mcp add second-brain https://YOUR-WORKER-URL/mcp
+devin mcp login second-brain
 ```
 
-Windsurf opens the hosted OAuth sign-in page the same way Cursor and Claude do;
-enter your password or member token there. If your Windsurf version instead
-asks for a raw JSON config entry, use the same header-based fallback as the
-"Other MCP clients" section below, with `Authorization: Bearer YOUR-TOKEN`.
-Never put the token in the URL.
+Passing a URL implies the Streamable HTTP transport. `devin mcp add` writes to
+the local scope (`.devin/mcp_config.local.json`, gitignored) by default; add
+`-s user` to configure the server across all projects.
+
+`devin mcp login second-brain` opens the hosted OAuth sign-in page, the same
+flow Cursor and Claude use; enter your password or member token there. You are
+also prompted to sign in automatically the first time the agent uses the
+server.
+
+Manual config entry, in `~/.config/devin/mcp_config.json` (user scope) or
+`.devin/mcp_config.local.json` (local scope):
+
+```json
+{
+  "mcpServers": {
+    "second-brain": {
+      "url": "https://YOUR-WORKER-URL/mcp"
+    }
+  }
+}
+```
+
+If the browser flow is not wanted, add a bearer header instead. Never put the
+token in the URL:
+
+```json
+{
+  "mcpServers": {
+    "second-brain": {
+      "url": "https://YOUR-WORKER-URL/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR-TOKEN"
+      }
+    }
+  }
+}
+```
+
+`YOUR-TOKEN` is your `AUTH_TOKEN` on a solo brain or your own member token on
+a team brain.
+
+Verify with `devin mcp list`, then ask the agent to run a `recall` query. Tools
+reach the agent as `mcp__second-brain__recall` and the other Second Brain
+tools.
+
+### If you are still on the Cascade agent
+
+The legacy Cascade agent reached end of life on 1 July 2026. On older builds
+it reads `~/.codeium/windsurf/mcp_config.json` (macOS and Linux) and uses the
+`serverUrl` field name, not `url`:
+
+```json
+{
+  "mcpServers": {
+    "second-brain": {
+      "serverUrl": "https://YOUR-WORKER-URL/mcp"
+    }
+  }
+}
+```
+
+Add the same `headers` object with `Authorization: Bearer YOUR-TOKEN` if OAuth
+is not available, then refresh the MCPs panel. A config block copied between
+Cascade and the Devin CLI fails silently because the field names differ.
 
 ## Other MCP clients
 
