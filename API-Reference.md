@@ -575,7 +575,7 @@ Success:
 
 ## GET /connections
 
-List the memories directly linked to an entry — its 1-hop neighbours in the relationship graph. Mirrors the `connections` MCP tool.
+List the memories directly linked to an entry — its 1-hop neighbors in the relationship graph. Mirrors the `connections` MCP tool.
 
 ```bash
 curl "https://<your-worker-url>/connections?id=entry-uuid&type=supersedes" \
@@ -584,7 +584,7 @@ curl "https://<your-worker-url>/connections?id=entry-uuid&type=supersedes" \
 
 | Query param | Required? | Default | Description |
 |---|---|---|---|
-| `id` | **Required** | — | UUID of the entry whose neighbours you want. Returns `400` if missing/empty. |
+| `id` | **Required** | — | UUID of the entry whose neighbors you want. Returns `400` if missing/empty. |
 | `type` | Optional | — (no filter) | Restrict to a single relationship type (see [POST /link](#post-link) for the list) |
 
 **Responses:**
@@ -611,7 +611,7 @@ Success:
 }
 ```
 
-Each connection carries both the neighbouring entry and the edge that reached it:
+Each connection carries both the neighboring entry and the edge that reached it:
 
 | Field | Description |
 |---|---|
@@ -627,7 +627,7 @@ Each connection carries both the neighbouring entry and the edge that reached it
 | `401` | Invalid auth token |
 
 > Notes:
-> - At most **8** neighbours are returned, highest-weight edges first.
+> - At most **8** neighbors are returned, highest-weight edges first.
 > - Entries marked `deprecated` are excluded.
 > - The `type` filter is applied *after* the 8-edge cap, so a type-filtered call on a densely linked entry can return fewer results than actually exist for that type. Omit `type` and filter client-side if you need completeness.
 
@@ -1037,7 +1037,7 @@ See [[Connect to AI Clients]] for client-specific setup instructions and config 
 | `forget` | `id` | Delete entry and all chunks from D1 and Vectorize |
 | `link` | `source_id`, `target_id`, `type?` (default `relates_to`) | Create an explicit relationship between two memories |
 | `unlink` | `source_id`, `target_id`, `type?` | Remove links between two memories; omit `type` to remove all of them |
-| `connections` | `id`, `type?` | List an entry's 1-hop neighbours in the relationship graph |
+| `connections` | `id`, `type?` | List an entry's 1-hop neighbors in the relationship graph |
 | `share` | `id`, `workspace?` (`personal` \| `company`, default `company`), `team?` | Move one canonical memory between personal and company layers |
 | `list_teams` | none | List the shared teams the caller belongs to, with names and workspace ids. Call before `remember`/`share`/`recall` with `workspace: "company"` when the team is not named. |
 

@@ -160,7 +160,7 @@ Connects your inbox over IMAP with an app password, not OAuth. Setup:
 - **Gmail**: create an app password (Google Account → Security → 2-Step Verification → App passwords; requires 2-Step Verification and IMAP enabled), then enter your Gmail address and that password.
 - **iCloud Mail**: generate an app-specific password at appleid.apple.com → Sign-In and Security, then enter your iCloud email and that password.
 
-It's read-only and append-only: qualifying messages are captured once, deduped by `Message-ID`, and kept. There's no delete or update sweep, since email doesn't get cancelled the way a calendar event does. Bulk and automated senders (mailing lists, no-reply senders, marketing campaigns) are filtered out by their headers before anything is stored. The first sync looks back 7 days; later syncs re-scan a 2-day overlap window. Message bodies are capped at 4,000 characters and messages larger than 1MB are skipped.
+It's read-only and append-only: qualifying messages are captured once, deduped by `Message-ID`, and kept. There's no delete or update sweep, since email doesn't get canceled the way a calendar event does. Bulk and automated senders (mailing lists, no-reply senders, marketing campaigns) are filtered out by their headers before anything is stored. The first sync looks back 7 days; later syncs re-scan a 2-day overlap window. Message bodies are capped at 4,000 characters and messages larger than 1MB are skipped.
 
 ### Calendar (Google, Outlook, iCloud)
 

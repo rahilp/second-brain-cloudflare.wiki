@@ -57,7 +57,7 @@ and paste it into **Cursor Settings → Rules → User Rules**, or into a projec
 rule with **Always apply** enabled.
 
 The repository file is the canonical source — update from there when Second
-Brain releases new tools or team-edition behaviour.
+Brain releases new tools or team-edition behavior.
 
 ## 3. Optional CLI fallback
 

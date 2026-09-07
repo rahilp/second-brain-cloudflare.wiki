@@ -139,7 +139,7 @@ Each person has a capture default, set on the **Team** tab:
 
 - **Personal** — everything they capture stays private.
 - **Company** — everything they capture goes to the team.
-- **Auto** — follows the organisation default the admin has set.
+- **Auto** — follows the organization default the admin has set.
 
 The composer shows which one applies before you capture, so "Auto" is never
 ambiguous.
@@ -165,7 +165,7 @@ admin — the brain would have nobody who could manage it.
 ## Roles
 
 - **Admin** — manage people, see the activity log, edit or delete anything in
-  the shared layer, set the organisation-wide capture default.
+  the shared layer, set the organization-wide capture default.
 - **Member** — everything else: their own personal layer, the shared layer, and
   their own capture default.
 
