@@ -181,8 +181,8 @@ mode off explicitly on the Team tab.
 
 Turning it off hides the layer controls; it does not delete anything. Memories
 already in the shared layer stay exactly where they are and you can still read
-them — they simply stop being labelled as shared. Turn it back on and they are
-labelled again.
+them — they simply stop being labeled as shared. Turn it back on and they are
+labeled again.
 
 **Will my colleagues see my existing memories?**
 No. Everything you had before becomes your personal layer, and personal is
