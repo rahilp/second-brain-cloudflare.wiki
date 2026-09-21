@@ -58,6 +58,7 @@ Store an entry. Duplicate detection runs synchronously. Embedding happens in the
 | `workspace` | Optional | your effective capture default | `personal` or `company` — which layer the entry lands in. An explicit value wins over member and organization defaults. |
 | `team` | Optional | primary team | When `workspace` is `company` on a multi-team brain, which team workspace (id from `list_teams`) |
 | `volatility` | Optional | (omitted) | `durable`, `state`, or `volatile`: how likely the fact is to stop being true. Folded into the entry's tags. |
+| `project` | Optional | (none) | Slug of a project this entry belongs to. Unions `project:<slug>` into `tags`. An unknown slug is silently auto-created; an invalid slug is rejected the same way as a bad literal `project:` tag (`400`). See [Projects](Projects). |
 
 **Responses:**
 
@@ -201,6 +202,7 @@ All query parameters are **optional**.
 | `workspace` | Optional | — (both layers) | — | **Team brains only.** `personal` or `company` — restrict the list to one layer |
 | `team` | Optional | primary team | (none) | When `workspace=company` on a multi-team brain, restrict to one team (id from `list_teams`) |
 | `actor` | Optional | — (all authors) | — | Restrict to a roster name, user ID, or `me`. Commonly paired with `workspace=company`; `me` can cover the caller's personal and company memories. |
+| `project` | Optional | — (no filter) | — | Restrict to one project — matches its `project:<slug>` tag plus any of its aliases. Unknown slug returns `404` with `known_projects`. |
 
 Returns a JSON array of entry objects (same filtering behavior as the `list_recent` MCP tool).
 
@@ -232,6 +234,7 @@ curl "https://<your-worker-url>/recall?query=what+did+I+decide+about+pricing&top
 | `full` | Optional | `0` | `1` \| `true` \| `yes` | Return each memory's complete content instead of a bounded snippet (see below) |
 | `workspace` | Optional | — (both readable layers) | `personal` \| `company` | Restrict recall to one layer. |
 | `team` | Optional | primary team | (none) | When `workspace=company` on a multi-team brain, restrict to one team (id from `list_teams`) |
+| `project` | Optional | — (no filter) | — | Restrict to one project — matches its `project:<slug>` tag plus any of its aliases, both for candidate selection and evidence-slot hydration. Unknown slug returns `404` with `known_projects`. |
 
 ### Response size
 
@@ -825,13 +828,16 @@ Streams an LLM-generated answer to a question, grounded in a set of memories you
 
 ## GET /digest
 
-Synthesizes a high-volume tag's entries into a single condensed summary entry (tagged `synthesized`), to keep `recall` results from being dominated by repetitive low-value notes. This is the same compression the nightly cron job runs automatically — `/digest` lets you trigger it on demand for a specific tag.
+Synthesizes a high-volume tag's or project's entries into a single condensed summary entry (tagged `synthesized`), to keep `recall` results from being dominated by repetitive low-value notes. This is the same compression the nightly cron job runs automatically — `/digest` lets you trigger it on demand for a specific tag or project.
 
 Frequently-recalled, recent, high-importance, and contradiction-surviving memories are **protected** from compression — only genuinely low-signal entries are rolled up. See [How It Works → Semantic compression](How-It-Works#semantic-compression) for the exact eligibility rules.
 
 | Query param | Required? | Description |
 |---|---|---|
-| `tag` | **Required** | The tag to compress. Returns `400` if missing/empty. |
+| `tag` | **Required**, unless `project` is given | The tag to compress. |
+| `project` | **Required**, unless `tag` is given | The project slug to compress — uses its expanded `project:<slug>` + aliases OR-group as both the eligibility pool and the synthesis input. Unknown slug returns `404` with `known_projects`. |
+
+`tag` and `project` are mutually exclusive: passing both, or neither, returns `400`.
 
 **Responses:**
 
@@ -839,6 +845,18 @@ Digest created:
 ```json
 {
   "tag": "work",
+  "synthesis": "Condensed summary text...",
+  "entry_id": "new-synthesized-entry-uuid",
+  "source_count": 23
+}
+```
+
+A project digest returns `project` instead of `tag`, and its `entry_id`
+lands tagged `synthesized` + `project:<slug>` so it appears back inside the
+project:
+```json
+{
+  "project": "signpath",
   "synthesis": "Condensed summary text...",
   "entry_id": "new-synthesized-entry-uuid",
   "source_count": 23
@@ -857,7 +875,8 @@ Not enough entries, or compressed too recently:
 | Status | Meaning |
 |---|---|
 | `200` | Either a digest was created, or a reason is returned for why one wasn't (check for the `error` field) |
-| `400 ok:false` | Missing `tag` |
+| `400 ok:false` | Missing both `tag` and `project`, or both were given |
+| `404 ok:false` | `project` given but no project with that slug is in scope |
 | `401` | Invalid auth token |
 
 ---
@@ -873,6 +892,7 @@ This is a dashboard endpoint and has no MCP twin.
 | `limit` | Optional | implementation ceiling | Maximum nodes; must be at least `1` |
 | `workspace` | Optional | both readable layers | `personal` or `company` |
 | `team` | Optional | primary team | When `workspace=company` on a multi-team brain, restrict to one team (id from `list_teams`) |
+| `project` | Optional | — (no filter) | Restrict seed selection to one project's members — its `project:<slug>` tag plus any aliases. Unknown slug returns `404` with `known_projects`. |
 
 Company nodes carry `workspace: "company"` and `actor_name`. Edges are scoped
 with their workspace, so graph traversal cannot cross into another person's
@@ -974,6 +994,174 @@ a restore completes to backfill them.
 
 ---
 
+## GET /projects
+
+List projects the caller can see. See [Projects](Projects) for the concept.
+
+```bash
+curl "https://<your-worker-url>/projects?include_archived=1&counts=1" \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+| Query param | Required? | Default | Description |
+|---|---|---|---|
+| `workspace` | Optional | both readable layers | `personal` or `company` — restrict to one layer |
+| `team` | Optional | primary team | When `workspace=company` on a multi-team brain, restrict to one team (id from `list_teams`) |
+| `include_archived` | Optional | `0` | `1` to include archived projects |
+| `counts` | Optional | `0` | `1` to include a `count` per project (see below) |
+
+**Response:**
+```json
+{
+  "projects": [
+    {
+      "id": "signpath",
+      "name": "SignPath",
+      "description": "Code signing for the Windows installer",
+      "aliases": ["signpath"],
+      "status": "active",
+      "workspace_id": "personal",
+      "layer": "personal",
+      "created_at": 1718000000000,
+      "updated_at": null,
+      "count": 9
+    }
+  ]
+}
+```
+
+Ordered by name. `count` is only present when `counts=1`. It comes from one
+statement that scans up to 5,000 tagged entries in scope and tallies
+`project:<slug>` occurrences in JS, so it reflects **explicitly tagged**
+memories only — alias-matched entries are not counted. If the scan hits that
+limit, the response also carries `"counts_approximate": true`.
+
+| Status | Meaning |
+|---|---|
+| `200` | List returned (may be empty) |
+| `401` | Invalid auth token |
+
+---
+
+## POST /projects
+
+Create a project.
+
+**Request body:**
+```json
+{ "name": "SignPath", "description": "Code signing for the Windows installer" }
+```
+
+| Field | Required? | Default | Description |
+|---|---|---|---|
+| `id` | Optional | derived from `name` | Slug: `^[a-z0-9][a-z0-9_-]{0,63}$`. Omit it and Second Brain lowercases the name, turns spaces into hyphens, and strips anything else illegal; `400` if what's left doesn't form a valid slug. |
+| `name` | **Required** | — | Display name, up to 120 characters |
+| `description` | Optional | `""` | Up to 1,000 characters |
+| `aliases` | Optional | `[]` | Plain topic tags this project claims retroactively, up to 16 |
+| `workspace` | Optional | your effective capture default | `personal` or `company` |
+| `team` | Optional | primary team | When `workspace` is `company` on a multi-team brain |
+
+**Responses:**
+
+Created:
+```json
+{ "ok": true, "id": "signpath", "name": "SignPath" }
+```
+
+Slug already taken in that workspace:
+```json
+{ "ok": false, "error": "project \"signpath\" already exists" }
+```
+
+| Status | Meaning |
+|---|---|
+| `200 ok:true` | Project created |
+| `400 ok:false` | Missing `name`, an invalid `id`, or an alias that fails validation |
+| `409 ok:false` | The slug already exists in the target workspace |
+| `401` | Invalid auth token |
+
+> Note: an alias may not start with a reserved prefix (`kind:`, `status:`,
+> `volatility:`, `stale:`, `capsule:`, `capsule-slot:`, `project:`) — those
+> namespaces are never plain topic tags.
+
+---
+
+## PATCH /projects/:slug
+
+Partially update a project's name, description, aliases, or status.
+
+**Request body** (all fields optional; only the ones present are changed):
+```json
+{ "description": "Updated description", "status": "archived" }
+```
+
+| Field | Description |
+|---|---|
+| `name` | New display name |
+| `description` | New description |
+| `aliases` | Replaces the full alias list — same validation as `POST /projects` |
+| `status` | `active` or `archived` |
+
+Query params `workspace` and `team` select the project the same way they
+scope `GET /projects`.
+
+**Response:**
+```json
+{ "ok": true, "id": "signpath" }
+```
+
+| Status | Meaning |
+|---|---|
+| `200 ok:true` | Project updated |
+| `400 ok:false` | Invalid field value (bad alias, bad status, etc.) |
+| `404 ok:false` | No project with that slug in scope |
+| `401` | Invalid auth token |
+
+---
+
+## DELETE /projects/:slug
+
+Remove a project's registry row. Entries keep their `project:<slug>` tag —
+see [Projects → Archiving and deleting a project](Projects#archiving-and-deleting-a-project)
+for what this does and doesn't do.
+
+Query params `workspace` and `team` select the project the same way they
+scope `GET /projects`.
+
+**Response:**
+```json
+{ "ok": true, "id": "signpath" }
+```
+
+| Status | Meaning |
+|---|---|
+| `200 ok:true` | Project deleted |
+| `404 ok:false` | No project with that slug in scope |
+| `401` | Invalid auth token |
+
+---
+
+### The `project` parameter on other endpoints
+
+`project=<slug>` is also accepted on `POST /capture`, `GET /list`,
+`GET /recall`, `GET /digest`, and `GET /graph` (see each endpoint above and
+below for its exact placement). On `POST /capture` an unknown slug is
+silently auto-created, the same as `remember`. On the read endpoints
+(`GET /list`, `GET /recall`, `GET /digest`, `GET /graph`) an unknown slug
+returns `404`:
+
+```json
+{
+  "error": "unknown project \"nope\"",
+  "known_projects": ["signpath", "second-brain"]
+}
+```
+
+`known_projects` lists up to 10 active project slugs in scope, so a caller
+can recover from a typo instead of silently searching nothing.
+
+---
+
 ## Team identity and administration
 
 These routes back the Team tab. Routes marked **admin** return `403` to an
@@ -1027,12 +1215,12 @@ See [[Connect to AI Clients]] for client-specific setup instructions and config 
 
 | Tool | Parameters | Description |
 |---|---|---|
-| `remember` | `content`, `tags?` (array), `source?`, `volatility?`, `workspace?` (`personal` \| `company`), `team?` | Store a note with duplicate detection and optional explicit layer |
+| `remember` | `content`, `tags?` (array), `source?`, `volatility?`, `workspace?` (`personal` \| `company`), `team?`, `project?` | Store a note with duplicate detection and optional explicit layer |
 | `append` | `id`, `addition`, `volatility?` | Append new info to an existing entry, preserving the original |
 | `update` | `id`, `content`, `tags?` (array, replaces the set), `volatility?` | Replace an entry's full content (overwrites, re-embeds) |
 | `set_status` | `id`, `status` (`canonical` \| `draft` \| `deprecated`) | Set an entry's lifecycle status. `deprecated` removes it from recall but keeps it for audit |
-| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `kind?` (`episodic` \| `semantic`), `hops?` (default `0`, range `0`–`3`), `workspace?`, `team?` | Semantic search with optional personal/company restriction |
-| `list_recent` | `n?` (default `10`, max `50`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `workspace?`, `team?`, `actor?` | Chronological listing; actor accepts a company author name or ID |
+| `recall` | `query`, `topK?` (default `5`, range `1`–`20`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `kind?` (`episodic` \| `semantic`), `hops?` (default `0`, range `0`–`3`), `workspace?`, `team?`, `project?` | Semantic search with optional personal/company restriction |
+| `list_recent` | `n?` (default `10`, max `50`), `tag?`, `after?` (Unix ms), `before?` (Unix ms), `workspace?`, `team?`, `actor?`, `project?` | Chronological listing; actor accepts a company author name or ID |
 | `get` | `id` | Fetch one memory in full — the follow-up when a `recall` or `list_recent` result came back `[truncated]` |
 | `forget` | `id` | Delete entry and all chunks from D1 and Vectorize |
 | `link` | `source_id`, `target_id`, `type?` (default `relates_to`) | Create an explicit relationship between two memories |
@@ -1040,12 +1228,14 @@ See [[Connect to AI Clients]] for client-specific setup instructions and config 
 | `connections` | `id`, `type?` | List an entry's 1-hop neighbors in the relationship graph |
 | `share` | `id`, `workspace?` (`personal` \| `company`, default `company`), `team?` | Move one canonical memory between personal and company layers |
 | `list_teams` | none | List the shared teams the caller belongs to, with names and workspace ids. Call before `remember`/`share`/`recall` with `workspace: "company"` when the team is not named. |
+| `list_projects` | `workspace?`, `team?`, `include_archived?` | List active projects (slug, name, workspace, description) the caller can see. Call before passing `project` on `remember`/`recall`/`list_recent` when the project is not already known. See [Projects](Projects). |
 
 > Notes:
 > - **`recall` and `list_recent` return bounded output.** Long memories come back shortened and marked with a `[truncated …]` note carrying the entry's ID, and the whole response is capped at roughly 12,000 characters — extra results are dropped with a count of how many. A result without that marker is complete. Call `get` on anything marked truncated before quoting or acting on it.
 > - `recall`'s REST counterpart (`GET /recall`) clamps `topK` to `1`–`20` with a default of `5`; `list_recent`'s REST counterpart (`GET /list`) defaults `n` to `20` with a max of `100` (the MCP tool itself defaults to `10`/max `50`).
 > - `remember` defaults `source` to `claude`, whereas `POST /capture` defaults it to `api`.
 > - `team` (id from `list_teams`) targets one company workspace on a multi-team brain, used together with `workspace: "company"`. Omit it on a single-team brain. The REST equivalents (`POST /capture`, `POST /share`, `GET /recall`, `GET /list`, `GET /graph`) accept the same `team` parameter.
+> - `project` (slug) on `remember` auto-creates an unknown project, exactly like `POST /capture`. On `recall` and `list_recent` an unknown slug instead returns the near-miss error text with known project slugs, the same as the REST read endpoints — see [The `project` parameter on other endpoints](#the-project-parameter-on-other-endpoints).
 
 ---
 
