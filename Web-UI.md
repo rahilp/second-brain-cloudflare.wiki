@@ -32,6 +32,9 @@ On a team brain the layer picker offers:
 An explicit Personal or Shared choice applies only to that capture and always
 wins over configured defaults.
 
+A project picker lets you attach the capture to a project. It defaults to no
+project and remembers your last choice. See [Projects](Projects).
+
 ### Recall
 
 Ask a question, topic, or fragment. Recall searches by meaning, synthesizes an
@@ -55,9 +58,9 @@ Memories has two views and remembers which one you used last.
 
 ### List
 
-The list shows memories in reverse chronological order. Filter by tag and, on a
-team brain, by layer. When the company layer is selected, an author filter lets
-you see what one person shared.
+The list shows memories in reverse chronological order. Filter by tag, by
+project, and, on a team brain, by layer. When the company layer is selected,
+an author filter lets you see what one person shared.
 
 Each card leads with the memory itself, followed by compact source, time, tags,
 and actions. Indexing indicators appear only when a memory is still indexing or
@@ -72,7 +75,42 @@ author/admin permissions.
 The graph displays memories as nodes clustered by subject, with inferred and
 explicit relationships as edges. Select a node to open the full memory. A team
 brain can show both readable layers or filter to Personal or Company; company
-nodes carry author attribution.
+nodes carry author attribution. Nodes cluster by project first, when a node
+carries one, before falling back to the frequency-based clustering used
+otherwise.
+
+## Projects
+
+Projects group memories by what they're about, independent of who can see
+them. Open the **Projects** tab to browse, create, and manage them. See
+[Projects](Projects) for the underlying model.
+
+### List
+
+Create a project with a name; the slug previews live as you type. An
+optional description can go with it. Active projects appear as rows — name,
+slug, a workspace badge showing personal or team, and a memory count.
+Archived projects sit in a collapsed section below.
+
+### Detail
+
+Open a project to see:
+
+- its memories, using the same list component as **Memories**, filtered to
+  this project;
+- an **alias editor** — add or remove tags this project should also match,
+  with suggestions drawn from your tag vocabulary and their counts;
+- rename and description editing;
+- a **digest** panel that synthesizes the project's current state on demand;
+- capsule status — which Prompt Capsule slots are filled, based on the same
+  scan that built the memory list.
+
+**Archive** hides the project from pickers and the nightly digest rotation
+without changing any memory. **Delete** removes only the project itself:
+
+> Memories are kept; only the project grouping is removed.
+
+Re-creating a project with the same slug picks its memories back up.
 
 ## Opening a memory
 
