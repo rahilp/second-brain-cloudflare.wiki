@@ -220,9 +220,19 @@ tell an assistant to save something to the team layer directly. Over the REST
 API the same parameter is available on `POST /capture`, `GET /list`, `GET
 /recall`, and `GET /graph` — see the [API Reference](API-Reference).
 
+## Projects
+
+Projects are workspace-bound, the same way Prompt Capsules are: a project
+created in your personal workspace is separate from a same-named project in
+the company workspace, even if both use the slug `roadmap`. Sharing a memory
+into the company layer keeps its `project:<slug>` tag exactly as it was —
+sharing moves the memory, not the project it belongs to. See
+[Projects](Projects) for the full model.
+
 ## See also
 
 - [Setup Guide](Setup-Guide) — installing in the first place
 - [How to Upgrade](How-to-Upgrade) — getting the latest Worker deployed
 - [Web UI](Web-UI) — the dashboard, including the Team tab
 - [API Reference](API-Reference) — the endpoints behind all of this
+- [Projects](Projects) — grouping memories by what they're about
