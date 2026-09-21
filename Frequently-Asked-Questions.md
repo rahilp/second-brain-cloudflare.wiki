@@ -177,6 +177,31 @@ alternative: it blocks access without deleting anything.
 
 -----
 
+## How are projects different from tags and teams?
+
+A team (or workspace) controls *who can see* a memory — personal or shared.
+Tags are free-form facets, with no structure behind them. A project sits
+between those two: it’s a managed, named container for *what a memory is
+about*, independent of who can see it. A project lives in whichever
+workspace you create it in, and it can pull in memories you already tagged
+before the project existed, using aliases — see [Projects](Projects) for how
+that works. Use a team when the question is who can read something, use a
+project when the question is what it belongs to, and use a plain tag for
+everything else.
+
+-----
+
+## What happens to my memories if I delete a project?
+
+Nothing happens to the memories. Deleting a project only removes its
+registry row — the name, description, and alias list. Every memory that
+carried the project's tag keeps that tag; it's just hidden from the Projects
+page because there's no project left to group it under. If you create a new
+project with the same slug later, it picks those memories right back up. See
+[Projects → Archiving and deleting a project](Projects#archiving-and-deleting-a-project).
+
+-----
+
 ## Do my devices sync? How does multi-device work?
 
 There is nothing to sync. You run one Worker in your own Cloudflare account, and every install (the desktop app, CLI, browser extension, Obsidian plugin, and each AI client) is a client pointed at that same Worker. Think of it as one house with many doors: the memory lives in one place, and every app is a door into it.
