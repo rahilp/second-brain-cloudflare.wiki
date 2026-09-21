@@ -108,6 +108,18 @@ This is an adaptive forgetting gate, inspired by Google's Titans research: how o
 
 ---
 
+## Projects
+
+Project membership is stored as an ordinary reserved tag, `project:<slug>`,
+on each entry, plus a small registry row holding the project's name,
+description, and alias list. Filtering by project reuses the exact same tag
+matching every other filter already uses, expanded to an OR-group covering
+the project tag and its aliases — so `list`, `recall`, `digest`, and `graph`
+all understand projects without any re-indexing, new Vectorize metadata, or
+migration of existing rows. See [Projects](Projects) for the full model.
+
+---
+
 ## Architecture
 
 ```
