@@ -867,7 +867,7 @@ Not enough entries, or compressed too recently:
 ```json
 {
   "tag": "work",
-  "error": "Could not create digest — tag may have fewer than 20 entries or was recently compressed",
+  "error": "Could not create digest — tag may have fewer than 10 eligible entries or was recently compressed",
   "source_count": 8
 }
 ```
