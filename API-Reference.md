@@ -757,7 +757,7 @@ curl "https://<your-worker-url>/count" -H "Authorization: Bearer YOUR_TOKEN"
 
 ## GET /tags
 
-Returns every distinct tag currently in use, alphabetically sorted. No parameters.
+Returns every distinct tag currently in use, alphabetically sorted.
 
 ```bash
 curl "https://<your-worker-url>/tags" -H "Authorization: Bearer YOUR_TOKEN"
@@ -767,6 +767,21 @@ curl "https://<your-worker-url>/tags" -H "Authorization: Bearer YOUR_TOKEN"
 ```json
 ["idea", "pricing", "work"]
 ```
+
+| Query param | Required? | Default | Description |
+|---|---|---|---|
+| `counts` | Optional | `0` | `1` to return `{ "tag", "count" }` objects instead of bare names |
+
+With `counts=1` the same tags come back in the same order, each with a
+memory count:
+
+```json
+[ { "tag": "idea", "count": 4 }, { "tag": "pricing", "count": 12 }, { "tag": "work", "count": 31 } ]
+```
+
+Counts come from one statement that scans up to 5,000 entries in scope. If
+that limit is hit, the response carries an `X-Counts-Approximate: 1` header
+and the numbers are lower bounds.
 
 ---
 
@@ -1020,7 +1035,7 @@ curl "https://<your-worker-url>/projects?include_archived=1&counts=1" \
       "description": "Code signing for the Windows installer",
       "aliases": ["signpath"],
       "status": "active",
-      "workspace_id": "personal",
+      "workspace_id": "b2f4c0e8-6a1d-4e2b-9c3f-d5a7e9f1b3c5",
       "layer": "personal",
       "created_at": 1718000000000,
       "updated_at": null,
@@ -1063,9 +1078,22 @@ Create a project.
 
 **Responses:**
 
-Created:
+Created (status `201`):
 ```json
-{ "ok": true, "id": "signpath", "name": "SignPath" }
+{
+  "ok": true,
+  "project": {
+    "id": "signpath",
+    "name": "SignPath",
+    "description": "Code signing for the Windows installer",
+    "aliases": [],
+    "status": "active",
+    "workspace_id": "b2f4c0e8-6a1d-4e2b-9c3f-d5a7e9f1b3c5",
+    "layer": "personal",
+    "created_at": 1718000000000,
+    "updated_at": null
+  }
+}
 ```
 
 Slug already taken in that workspace:
@@ -1075,7 +1103,7 @@ Slug already taken in that workspace:
 
 | Status | Meaning |
 |---|---|
-| `200 ok:true` | Project created |
+| `201 ok:true` | Project created; the body carries the full project |
 | `400 ok:false` | Missing `name`, an invalid `id`, or an alias that fails validation |
 | `409 ok:false` | The slug already exists in the target workspace |
 | `401` | Invalid auth token |
@@ -1107,13 +1135,13 @@ scope `GET /projects`.
 
 **Response:**
 ```json
-{ "ok": true, "id": "signpath" }
+{ "ok": true, "project": { "id": "signpath", "name": "SignPath", "description": "Updated description", "aliases": ["signpath"], "status": "archived", "workspace_id": "b2f4c0e8-6a1d-4e2b-9c3f-d5a7e9f1b3c5", "layer": "personal", "created_at": 1718000000000, "updated_at": 1718100000000 } }
 ```
 
 | Status | Meaning |
 |---|---|
-| `200 ok:true` | Project updated |
-| `400 ok:false` | Invalid field value (bad alias, bad status, etc.) |
+| `200 ok:true` | Project updated; the body carries the full updated project |
+| `400 ok:false` | Invalid field value (bad alias, bad status, etc.), or the slug exists in more than one workspace and no `workspace` (and `team`) narrowed it |
 | `404 ok:false` | No project with that slug in scope |
 | `401` | Invalid auth token |
 
@@ -1130,12 +1158,13 @@ scope `GET /projects`.
 
 **Response:**
 ```json
-{ "ok": true, "id": "signpath" }
+{ "ok": true, "deleted": true }
 ```
 
 | Status | Meaning |
 |---|---|
 | `200 ok:true` | Project deleted |
+| `400 ok:false` | The slug exists in more than one workspace and no `workspace` (and `team`) narrowed it |
 | `404 ok:false` | No project with that slug in scope |
 | `401` | Invalid auth token |
 
@@ -1152,6 +1181,7 @@ returns `404`:
 
 ```json
 {
+  "ok": false,
   "error": "unknown project \"nope\"",
   "known_projects": ["signpath", "second-brain"]
 }
