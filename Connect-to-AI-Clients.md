@@ -30,6 +30,16 @@ the client:
 Do not share the owner's password or reuse one member's token for another
 person.
 
+## Projects
+
+Every connected agent auto-detects the current project — the repository,
+workspace, or topic a conversation is clearly about — and passes it as
+`project` on `remember`/`recall` instead of only a topic tag. Ask an agent to
+run `list_projects` at any point to see what's already registered before it
+guesses a new one; an unknown project passed to `remember` is created
+automatically. See [Projects](Projects) for how projects, aliases, and the
+`project` parameter work.
+
 ## One-line setup for Claude Code and Codex CLI
 
 The setup scripts install the global Second Brain instructions and register the

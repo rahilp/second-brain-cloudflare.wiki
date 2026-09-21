@@ -76,10 +76,15 @@ Install with `npm install -g second-brain-cf-cli`. On first run, `brain` prompts
 Every session:
 
 1. **Recall first** — intent-framed query, not bare keywords.
-2. **Remember silently** — user context, decisions, tasks, and important agent
-   conclusions (tagged `cursor-response` plus project tags).
-3. **Recall before recommending or re-asking** — avoid duplicate advice.
-4. **Never use Cursor's built-in memory** for facts that belong in Second Brain.
+2. **Detect the project** — call `list_projects` to see what's already
+   registered, then pass `project` (not just a tag) on `remember`, `recall`,
+   and `list_recent` when the work is clearly about one of them. An unknown
+   project passed to `remember` is created automatically.
+3. **Remember silently** — user context, decisions, tasks, and important agent
+   conclusions (tagged `cursor-response` plus tags, and `project` when one
+   applies).
+4. **Recall before recommending or re-asking** — avoid duplicate advice.
+5. **Never use Cursor's built-in memory** for facts that belong in Second Brain.
 
 On team brains, memory tools accept `workspace: personal | company` and, for
 multi-team brains, a `team` id from `list_teams`. See [Team Setup](Team-Setup).
@@ -98,4 +103,5 @@ multi-team brains, a `team` id from `list_teams`. See [Team Setup](Team-Setup).
 
 - [Connect to AI Clients](Connect-to-AI-Clients) — MCP setup for Cursor and other clients
 - [Team Setup](Team-Setup) — layers, sharing, and workspace parameters
+- [Projects](Projects) — the four-axis model and the `project` parameter
 - [Capture from Anywhere](Capture-from-Anywhere) — `brain` CLI installation
