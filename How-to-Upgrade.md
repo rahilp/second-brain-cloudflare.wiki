@@ -104,6 +104,20 @@ sections on one-time tokens, capture defaults, and removal.
 
 ---
 
+## Projects after upgrading
+
+There are no migration steps. The `projects` table is created automatically
+the same way every other table is, on the first request after you deploy a
+version that includes it. Existing tags are not converted into projects
+automatically — create a project and add your existing tag as an alias to
+adopt it retroactively; see
+[Projects → Aliases](Projects#aliases-adopting-memories-you-already-have).
+Project counts shown in the dashboard reflect explicitly tagged memories
+only — an alias-adopted memory is included in the project everywhere else,
+but not in that count.
+
+---
+
 ## Troubleshooting
 
 If something looks off after an upgrade:
