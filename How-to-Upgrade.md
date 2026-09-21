@@ -116,6 +116,13 @@ Project counts shown in the dashboard reflect explicitly tagged memories
 only — an alias-adopted memory is included in the project everywhere else,
 but not in that count.
 
+Backups made after this version carry your projects: `GET /export` is now a
+version 3 payload with a `projects` array, and `POST /import` restores them
+(names, descriptions, aliases, archived status) into your workspace. A
+Worker that has not been upgraded yet rejects a version 3 file with
+"version must be 2" — upgrade the target Worker before restoring into it.
+Version 2 backups still import fine; they just contain no projects.
+
 ---
 
 ## Troubleshooting

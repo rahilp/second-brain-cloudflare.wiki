@@ -917,8 +917,8 @@ private layer.
 
 ## GET /export
 
-Full backup of every entry and edge the caller can read (their personal
-workspace plus their company workspaces). No parameters.
+Full backup of every entry, edge, and project the caller can read (their
+personal workspace plus their company workspaces). No parameters.
 
 ```bash
 curl "https://<your-worker-url>/export" -H "Authorization: Bearer YOUR_TOKEN"
@@ -929,7 +929,7 @@ curl "https://<your-worker-url>/export" -H "Authorization: Bearer YOUR_TOKEN"
 {
   "ok": true,
   "exported_at": 1718000000000,
-  "version": 2,
+  "version": 3,
   "entries": [
     {
       "id": "uuid-v4",
