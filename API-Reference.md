@@ -738,6 +738,44 @@ curl "https://<your-worker-url>/brief" -H "Authorization: Bearer YOUR_TOKEN"
 | `total` | Every entry in the brain |
 | `attention` | `unindexed`: memories recall cannot see. `stale`: memories the nightly staleness pass has flagged as possibly out of date. `patterns`: same count as the array above |
 
+## Reminders, due dates, and proactive push
+
+### Time anchors
+
+`POST /capture` accepts these additional optional fields:
+
+| Field | Description |
+|---|---|
+| `when` | A plain date or datetime. Date-only and offsetless values use the configured `TIMEZONE`. |
+| `when_kind` | `due`, `event`, or `wake`. Requires `when`; defaults to `wake`. |
+
+The MCP `remember` and `append` tools also accept optional `when` and
+`when_kind` fields. `append` keeps its required `id` and `addition` fields.
+
+### Due and open-loop routes
+
+| Method and path | Parameters | Description |
+|---|---|---|
+| `GET /due` | none | Returns `overdue` and `upcoming` items, with `upcoming` limited to the next 48 hours, plus counts. |
+| `POST /due/snooze` | JSON: `id`, `until` | Moves one time anchor to a future date or datetime. |
+| `POST /due/clear` | JSON: `id` | Removes one time anchor and marks it cleared. |
+| `GET /loops` | `limit` 1 to 100, default 50; `offset` 0 or greater, default 0 | Lists open task-tagged commitments. |
+| `POST /loops/resolve` | JSON: `id`, `action` (`done` or `not-task`) | Marks a loop done or removes its task classification. |
+| `GET /extract/dry-run` | `limit` 1 to 10, default 5; admin only | Previews nightly extraction verdicts without persisting them. |
+
+### Push routes
+
+| Method and path | Parameters | Description |
+|---|---|---|
+| `GET /push/vapid-public-key` | none | Returns the deployment's generated VAPID public key. |
+| `POST /push/subscribe` | JSON: `subscription` with `endpoint` and `keys.p256dh` plus `keys.auth`; optional `content_free` | Registers or replaces one device subscription. |
+| `POST /push/unsubscribe` | JSON: `endpoint` | Removes a device subscription. |
+| `POST /push/run` | none; admin only | Runs the due sender and returns aggregate counts plus capped per-device results. |
+| `POST /push/test` | none; admin only | Sends a fixed test notification and returns per-device results. |
+
+All routes above require a bearer token. The push sender runs hourly, dedupes
+by entry and `when_at`, and sends again when that timestamp changes.
+
 ---
 
 ## GET /count
