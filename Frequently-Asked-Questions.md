@@ -72,7 +72,7 @@ This means recall works by meaning, not keywords. You don’t need to remember e
 
 ## Can recall find exact words, or only meaning?
 
-Both, and the keyword side is built to find the things meaning-based search is bad at: an exact name, a ticket number like `#149`, a version like `v1.9`, a phrase in Chinese, Japanese, or Korean, or a word from a memory captured long ago, ranked by relevance so an old exact match is not buried under newer, weaker ones. It is also dramatically cheaper to run than the previous keyword search, and stays that way as the brain grows rather than getting slower with every memory added.
+Both, and the keyword side is built to find the things meaning-based search is bad at: an exact name, a ticket number like `#149`, a version like `v1.9`, a phrase in Chinese, Japanese, or Korean, or a word from a memory captured long ago, ranked by relevance so an old exact match is not buried under newer, weaker ones. Finding those specific things is also dramatically cheaper to run than the previous keyword search, and stays that way as the brain grows rather than getting slower with every memory added.
 
 Under the hood, recall keeps a full-text index of every memory and always uses the cheapest method that can answer a given query correctly. Most queries use the index. A query containing a word shorter than three characters, such as "go" or "ai", cannot be matched by the index, so it is answered by the previous full-scan method instead; nothing is lost, that word is just not sped up. The same is true if the index is not built yet for a brain, or an index read fails for any reason: recall falls back automatically and the query still works.
 
