@@ -70,6 +70,20 @@ This means recall works by meaning, not keywords. You don’t need to remember e
 
 -----
 
+## Can recall find exact words, or only meaning?
+
+Both. Semantic search matches meaning, and a keyword arm matches exact text. The keyword arm now uses a full-text index ranked by relevance, so exact words, names, identifiers such as `#149` or `v1.9`, and Chinese, Japanese, and Korean text are found reliably even in older memories. Before the index, the keyword arm scanned every memory and kept only the newest 500 matches, so a rare word in an older memory could be missed.
+
+Semantic search, the graph, and every API and MCP tool are unchanged, so no client needs updating. On an upgraded brain the index fills in over successive nights; see [How to Upgrade](How-to-Upgrade) and [How It Works](How-It-Works) for the details.
+
+-----
+
+## What about very short words?
+
+The full-text index matches runs of three or more characters. A query that contains any word shorter than that, such as "go" or "ai", uses the previous keyword search instead, which finds those words the same way it always has. Nothing is lost for those queries.
+
+-----
+
 ## Can I use a different embedding model?
 
 Yes. Community members have already swapped in Qwen with 1024 dimensions for better multilingual performance. To change the model, update the embedding model name in the Worker and update the Vectorize index dimensions to match.

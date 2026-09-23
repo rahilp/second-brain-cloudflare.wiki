@@ -104,6 +104,18 @@ sections on one-time tokens, capture defaults, and removal.
 
 ---
 
+## Full-text keyword indexing
+
+Recall's keyword search now uses a full-text index instead of scanning every memory. The index builds itself; there is nothing to run by hand:
+
+- A brand-new brain uses the index immediately, since its memories are indexed as they are captured.
+- An existing brain indexes its current memories in a nightly job, 2,000 per night, so a 20,000-memory brain takes about 10 nights. Until the index is complete, recall keeps using the previous keyword search, then switches within about 5 minutes of the job finishing.
+- A nightly check detects index drift and rebuilds the index automatically.
+
+Recall results and all API and MCP responses are unchanged while this happens. See [How It Works](How-It-Works) for what the index changes.
+
+---
+
 ## Projects after upgrading
 
 There are no migration steps. The `projects` table is created automatically

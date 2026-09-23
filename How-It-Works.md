@@ -10,6 +10,23 @@ This is what separates Second Brain from a keyword search or tag system. You don
 
 ---
 
+## Keyword recall
+
+Recall does not rely on meaning alone. Every query also runs a keyword arm, and that arm now searches a full-text index instead of scanning every memory: an FTS5 table in D1 using a trigram tokenizer, with matches ranked by relevance (bm25) rather than recency.
+
+The practical effect: exact words, names, and identifiers such as `#149` or `v1.9` are found reliably even in older memories, and Chinese, Japanese, and Korean text matches inside words rather than requiring spaces. Previously the keyword arm read every memory on each recall and kept only the newest 500 matches, so a rare word in an older memory could be missed.
+
+This also keeps cost flat as a brain grows. The keyword arm reads only the rows that match instead of the whole table, which stays well inside D1's free-plan daily read limit. New memories are indexed when they are written, a small extra write per capture.
+
+Two boundaries:
+
+- Queries containing any word shorter than 3 characters use the previous keyword search, since the trigram tokenizer cannot match below 3 characters. Those queries lose nothing.
+- If the index is not yet built or fails, recall falls back to the previous keyword search automatically.
+
+Semantic search, the memory graph, and all API and MCP tools and response shapes are unchanged; no client needs updating. An existing brain fills its index in over successive nights; see [How to Upgrade](How-to-Upgrade) for the schedule.
+
+---
+
 ## Time-decay reranking
 
 Semantic search alone has a weakness: stale memories can dominate retrieval when they're semantically similar. If you stored "Meeting Tuesday 2pm" a month ago and updated it to "Meeting moved to Wednesday 3pm" today, pure vector similarity might return the old version first.
