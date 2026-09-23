@@ -72,15 +72,11 @@ This means recall works by meaning, not keywords. You don’t need to remember e
 
 ## Can recall find exact words, or only meaning?
 
-Both. Semantic search matches meaning, and a keyword arm matches exact text. The keyword arm now uses a full-text index ranked by relevance, so exact words, names, identifiers such as `#149` or `v1.9`, and Chinese, Japanese, and Korean text are found reliably even in older memories. Before the index, the keyword arm scanned every memory and kept only the newest 500 matches, so a rare word in an older memory could be missed.
+Both, and the keyword side is built to find the things meaning-based search is bad at: an exact name, a ticket number like `#149`, a version like `v1.9`, a phrase in Chinese, Japanese, or Korean, or a word from a memory captured long ago, ranked by relevance so an old exact match is not buried under newer, weaker ones. It is also dramatically cheaper to run than the previous keyword search, and stays that way as the brain grows rather than getting slower with every memory added.
+
+Under the hood, recall keeps a full-text index of every memory and always uses the cheapest method that can answer a given query correctly. Most queries use the index. A query containing a word shorter than three characters, such as "go" or "ai", cannot be matched by the index, so it is answered by the previous full-scan method instead; nothing is lost, that word is just not sped up. The same is true if the index is not built yet for a brain, or an index read fails for any reason: recall falls back automatically and the query still works.
 
 Semantic search, the graph, and every API and MCP tool are unchanged, so no client needs updating. On an upgraded brain the index fills in over successive nights; see [How to Upgrade](How-to-Upgrade) and [How It Works](How-It-Works) for the details.
-
------
-
-## What about very short words?
-
-The full-text index matches runs of three or more characters. A query that contains any word shorter than that, such as "go" or "ai", uses the previous keyword search instead, which finds those words the same way it always has. Nothing is lost for those queries.
 
 -----
 

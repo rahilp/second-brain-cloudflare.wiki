@@ -169,10 +169,11 @@ unresolved KV binding. Use `ALLOW_BARE_DEPLOY=1` only if you mean it.
 untouched for about three days. Use a directory under your home if you want a
 local brain to survive.
 
-**The recall keyword index needs no local setup.** Recall's keyword side uses
-SQLite FTS5, and the test suite runs D1 against node:sqlite, which has FTS5
-with the trigram tokenizer compiled in. The index is exercised as real SQLite
-in tests, not mocked.
+**The recall keyword index needs no local setup.** Recall's keyword side keeps
+a full-text index (FTS5, trigram tokenizer) that finds exact names, ticket
+numbers, and phrases in any language cheaply as the brain grows. The test
+suite runs D1 against node:sqlite, which has FTS5 with the trigram tokenizer
+compiled in, so the index is exercised as real SQLite in tests, not mocked.
 
 ## See also
 

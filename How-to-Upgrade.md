@@ -106,13 +106,14 @@ sections on one-time tokens, capture defaults, and removal.
 
 ## Full-text keyword indexing
 
-Recall's keyword search now uses a full-text index instead of scanning every memory. The index builds itself; there is nothing to run by hand:
+Recall's keyword search finds exact names, ticket numbers, versions, and phrases in any language reliably, including in old memories, and it does this without reading more of the database as the brain grows. The index that makes this possible builds itself; there is nothing to run by hand:
 
-- A brand-new brain uses the index immediately, since its memories are indexed as they are captured.
-- An existing brain indexes its current memories in a nightly job, 2,000 per night, so a 20,000-memory brain takes about 10 nights. Until the index is complete, recall keeps using the previous keyword search, then switches within about 5 minutes of the job finishing.
-- A nightly check detects index drift and rebuilds the index automatically.
+- A brand-new brain's index is complete from the first memory, since every capture is indexed as it is written.
+- An existing brain indexes its current memories in a nightly job, 2,000 per night, so a brain of N memories takes about N/2,000 nights. Until that finishes, recall keeps using the previous keyword search; it loses nothing in the meantime, just none of the speed or cost improvement yet.
+- Once the index is complete and verified, it can take up to 5 minutes for every server instance to notice and switch over, since each instance only checks periodically rather than on every request.
+- A nightly check also verifies the index against the real memory table and rebuilds it automatically if it ever drifts.
 
-Recall results and all API and MCP responses are unchanged while this happens. See [How It Works](How-It-Works) for what the index changes.
+Recall results and all API and MCP responses are unchanged throughout. See [How It Works](How-It-Works) for what the index changes and how recall decides which method to use for a given query.
 
 ---
 
