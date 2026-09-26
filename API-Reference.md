@@ -215,7 +215,7 @@ a second request.
 
 ## GET /recall
 
-Semantic search over your memories — vector search with reranking (recency, importance, and contradiction history), chunk dedup, and an LLM-synthesized insight. Mirrors the `recall` MCP tool. See [How It Works](How-It-Works) for how results are ranked.
+Semantic search over your memories: vector search with reranking (recency, importance, and contradiction history, plus an optional cross-encoder step controlled by `RERANK_MODE`, see [GET /config](#get-config-patch-config-delete-configkey)), chunk dedup, and an LLM-synthesized insight. Mirrors the `recall` MCP tool. See [How It Works](How-It-Works) for how results are ranked.
 
 ```bash
 curl "https://<your-worker-url>/recall?query=what+did+I+decide+about+pricing&topK=5&tag=work" \
@@ -956,7 +956,9 @@ private layer.
 ## GET /export
 
 Full backup of every entry, edge, and project the caller can read (their
-personal workspace plus their company workspaces). No parameters.
+personal workspace plus their company workspaces). No parameters. Entries are
+listed oldest first, so a restore inserts them in the order they were written.
+Existing backups taken with the older ordering still restore correctly.
 
 ```bash
 curl "https://<your-worker-url>/export" -H "Authorization: Bearer YOUR_TOKEN"
@@ -995,7 +997,9 @@ Vectors are not included; an import re-embeds on the way back in.
 ## POST /import
 
 Round-trip counterpart to `GET /export`. Restores entries and edges from a
-previously exported payload. Always lands in the **caller's own personal
+previously exported payload, in either order: entries are re-sorted oldest first
+on the way in, so a restored brain keeps the same search behavior as one built
+by saving memories one at a time. Always lands in the **caller's own personal
 workspace**. A restore is not a share, and it never publishes memories to the
 company layer.
 
@@ -1044,6 +1048,42 @@ a restore completes to backfill them.
 | `200 ok:true` | Page processed; check `remaining_entries`/`remaining_edges` for whether more pages remain |
 | `400 ok:false` | Invalid JSON body or malformed payload |
 | `401` | Invalid auth token |
+
+---
+
+## GET /config, PATCH /config, DELETE /config/:key
+
+Runtime settings for ranking, recall, capture, models, and team defaults. Each
+setting has a shipped default; the Worker stores only the values you change, so
+a default improved in a later release still reaches a setting you never touched.
+Reads are per request, so a change applies to the next call.
+
+| Route | Who | What it does |
+|---|---|---|
+| `GET /config` | any signed-in member | Returns `{ "ok": true, "config": {...}, "overrides": {...}, "defaults": {...} }`: the effective values, only the ones you changed, and the shipped defaults. Every setting is listed here. |
+| `PATCH /config` | admin | Sparse update: send an object of setting to value. The whole patch is rejected with `400` and a message naming the setting if any value is invalid, so nothing is half written. Returns the new effective `config`. |
+| `DELETE /config/:key` | admin | Resets one setting to its default. `404` for an unknown key. |
+
+```bash
+curl -X PATCH "https://<your-worker-url>/config" \
+  -H "Authorization: Bearer YOUR_TOKEN" -H "Content-Type: application/json" \
+  -d '{"RERANK_MODE": "off"}'
+```
+
+The settings that shape recall:
+
+| Key | Default | Description |
+|---|---|---|
+| `RERANK_MODE` | `auto` | The cross-encoder answer reranker. `auto` runs it only when the top two candidates score within 15% of each other and never for a search containing an identifier; `on` runs it for every eligible search; `off` never calls the model and restores the previous ranking exactly. Any other value is rejected. Whatever the mode, the model runs only after its self-check passes, and any failure or timeout returns the un-reranked order. See [How It Works](How-It-Works#answer-reranking-cross-encoder). |
+| `KEYWORD_CANDIDATE_LIMIT` | `500` | The most candidate memories the keyword side returns to the ranking. |
+| `SUBSTRING_MATCH_WEIGHT` | `0.25` | The share of a word's weight a memory earns when the word appears only inside longer words ("cat" in "concatenate"). |
+| `MMR_LAMBDA` | `0.7` | Balance between relevance and diversity in the diversity pass. |
+| `RECENCY_FLOOR` | `0.6` | Lowest recency multiplier for an ordinary memory; `RECENCY_FLOOR_DURABLE` (`0.9`) and `RECENCY_FLOOR_VOLATILE` (`0.15`) cover durable and volatile ones. |
+| `DEFAULT_HOPS` | `0` | Graph expansion depth when a caller does not send `hops`; an explicit value, including `0`, always wins. |
+
+Other keys cover duplicate detection thresholds, recall output size, compression,
+the language models, team defaults, and the time zone for date-only reminders;
+`GET /config` returns all of them with their defaults.
 
 ---
 

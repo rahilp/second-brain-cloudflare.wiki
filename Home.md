@@ -17,11 +17,11 @@ The easiest way to get started is the [desktop app](https://github.com/rahilp/se
 - [Reminders and Push](Reminders-and-Push): time-anchored memories, due dates, and proactive push reminders
 - [Notion Integration](Notion-Integration) — mirror shared Notion pages into memory
 - [Obsidian Plugin](Obsidian-Plugin) — install, configure, sync modes
-- [API Reference](API-Reference) — REST endpoints, team administration, and MCP tools
-- [How It Works](How-It-Works) — semantic search, chunking, duplicate detection
+- [API Reference](API-Reference): REST endpoints, runtime config, team administration, and MCP tools
+- [How It Works](How-It-Works): semantic search, keyword recall, reranking, chunking, duplicate detection
 - [Web UI](Web-UI) — UI dashboard to manage your memories
 - [How to Upgrade](How-to-Upgrade) — upgrade instructions for one-click and manual deployments
-- [Local Development](Local-Development) — run the Worker locally and share it for testing
+- [Local Development](Local-Development): run the Worker locally, share it for testing, and run the recall evaluation
 - [Frequently Asked Questions](Frequently-Asked-Questions)
 
 

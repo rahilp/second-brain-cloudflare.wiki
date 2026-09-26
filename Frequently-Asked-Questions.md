@@ -74,9 +74,23 @@ This means recall works by meaning, not keywords. You don’t need to remember e
 
 Both, and the keyword side is built to find the things meaning-based search is bad at: an exact name, a ticket number like `#149`, a version like `v1.9`, a phrase in Chinese, Japanese, or Korean, or a word from a memory captured long ago, ranked by relevance so an old exact match is not buried under newer, weaker ones. Finding those specific things is also dramatically cheaper to run than the previous keyword search, and stays that way as the brain grows rather than getting slower with every memory added.
 
-Under the hood, recall keeps a full-text index of every memory and always uses the cheapest method that can answer a given query correctly. Most queries use the index. A query containing a word shorter than three characters, such as "go" or "ai", cannot be matched by the index, so it is answered by the previous full-scan method instead; nothing is lost, that word is just not sped up. The same is true if the index is not built yet for a brain, or an index read fails for any reason: recall falls back automatically and the query still works.
+Under the hood, recall keeps a full-text index of every memory and always uses the cheapest method that can answer a given query correctly. Most queries use the index, including queries with a short word such as "io" or "k8" (the index finds the memories for the longer words and the short word still counts toward ranking) and queries made of several very common words, so an old memory is found on a large brain too. A query made only of words shorter than three characters, or one the index cannot serve, is answered by the previous full-scan method instead; nothing is lost. The same is true if the index is not built yet for a brain, or an index read fails for any reason: recall falls back automatically and the query still works.
+
+Identifiers with underscores (`DATABASE_URL`, `ERR_TLS_90412`) are found, and so is an identifier written right next to Chinese, Japanese, or Korean text without a space, such as `SB-024の決定`.
 
 Semantic search, the graph, and every API and MCP tool are unchanged, so no client needs updating. On an upgraded brain the index fills in over successive nights; see [How to Upgrade](How-to-Upgrade) and [How It Works](How-It-Works) for the details.
+
+-----
+
+## Does recall understand questions written the way an AI agent asks them?
+
+Yes. In "Tell me all about Dana" or "User wants to prepare for a meeting with Dana, what should I know about her?", the words that only frame the request (user, wants, tell, should, know, and similar) are not used as keyword search terms, and a rare word such as a name always reaches the ranking. A single rare word on its own ranks the memory that contains it first. See [How It Works](How-It-Works#questions-phrased-the-way-people-and-agents-ask).
+
+-----
+
+## Does recall use an AI model to reorder results?
+
+Yes, when it helps. After the usual keyword-and-meaning search picks its candidates, an optional cross-encoder (`bge-reranker-base` on Workers AI) re-reads the closest ones against your question and reorders them. In the default `auto` mode it runs only when the top results are close, and never for a search containing an identifier such as a version, file name, or ticket number. In our tests it improved the rank of the right answer clearly (most for rare-word and common-word searches, only slightly for questions worded very differently from the memory) and ran on about two searches in five, costing about 0.2 neurons per search on average. It switches itself off if it fails or is slow, and then search returns exactly the order it would have without it. An admin can set `RERANK_MODE` to `off`, `on`, or `auto` through the config API (see [API Reference](API-Reference#get-config-patch-config-delete-configkey)); `off` restores the previous ranking exactly. Details: [How It Works](How-It-Works#answer-reranking-cross-encoder).
 
 -----
 

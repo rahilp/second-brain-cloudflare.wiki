@@ -175,6 +175,14 @@ numbers, and phrases in any language cheaply as the brain grows. The test
 suite runs D1 against node:sqlite, which has FTS5 with the trigram tokenizer
 compiled in, so the index is exercised as real SQLite in tests, not mocked.
 
+## Tests and the recall evaluation
+
+`npm test` runs the unit and integration tests, the privacy scan, and a fast smoke check of the recall evaluation (a few dozen synthetic queries, a few seconds). That is also all continuous integration runs on a pull request.
+
+`npm run eval:recall` runs the real search pipeline against a fixed, fully synthetic set of about 1,700 questions. It reports quality for each kind of search (exact identifiers, CJK, rare, common, and short words, paraphrase, linked memories, long notes) and cost (D1 statements and rows read, AI calls, neurons), and ends in a PASS, FAIL, or INCONCLUSIVE verdict with confidence intervals. It needs no Cloudflare account: embeddings and reranker scores come from pinned open-weights models run locally and are replayed from a committed cache, so it runs offline. Compare two variants with `npm run eval:recall -- --compare no-rerank,baseline`.
+
+The full evaluation, `npm run test:eval:full`, replays the whole golden set and adds the lock test that fails whenever a change alters default search ranking without a deliberate re-lock, plus the tests that run on a local workerd for a real rows-read count. It takes on the order of 20 to 40 minutes, so it is opt-in: run it by hand before merging any change that can affect ranking. The repository's `eval-full` workflow runs the same thing, on manual trigger only. `src/ARCHITECTURE.md` describes the evaluation in detail.
+
 ## See also
 
 - [Setup Guide](Setup-Guide) — deploy to Cloudflare

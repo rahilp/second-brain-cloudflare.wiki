@@ -117,6 +117,16 @@ Recall results and all API and MCP responses are unchanged throughout. See [How 
 
 ---
 
+## Upgrading to 3.7.0
+
+No action is needed: redeploy as usual. There is no migration and no new setting to configure.
+
+- The answer reranker is on by default (`RERANK_MODE` is `auto`). It turns on by itself after a self-check passes on the first search that would use it, and it uses Workers AI, which your Worker already has. To turn it off, an admin sets `RERANK_MODE` to `off` through the config API (`PATCH /config`); search then returns the previous ranking exactly. See [How It Works](How-It-Works#answer-reranking-cross-encoder).
+- `GET /export` now lists memories oldest first, and `POST /import` accepts a backup in either order, so backups taken before this version still restore.
+- A brain whose keyword index is still filling in keeps working as before, and the compute savings for brains with many long notes apply to both search methods.
+
+---
+
 ## Projects after upgrading
 
 There are no migration steps. The `projects` table is created automatically

@@ -16,13 +16,23 @@ Recall does not rely on meaning alone. Its keyword arm finds the things meaning-
 
 Every memory's content is mirrored into a full-text index (FTS5, using a trigram tokenizer) kept in sync automatically by triggers whenever a memory is written, updated, or deleted. A trigram index matches on overlapping three-character runs, which is what makes it substring-, identifier-, and CJK-aware without any special-casing. At query time, matches are ranked by bm25, a standard relevance score; that order survives into recall's overall ranking as the tiebreak among otherwise equally-weighted candidates, rather than being discarded.
 
-Recall always uses whichever method answers a query most cheaply and correctly, and falls back automatically the moment the index cannot be trusted for that query. A word under three characters can never match a trigram, so a query containing one is routed to the previous full-scan method instead; nothing is lost, that word just is not sped up. A query that leans on a very common word is still routed to the index while that is the cheaper option, but past a cost threshold recall switches that query to the previous method too, since ranking every match by relevance stops paying for itself once there are thousands of them. And if the index is not built yet for a given brain, or a read against it fails for any reason, recall transparently falls back to the same full-scan method that has always been there.
+Recall always uses whichever method answers a query most cheaply and correctly, and falls back automatically the moment the index cannot be trusted for that query. A word under three characters can never match a trigram, but it no longer sends the whole query to the previous full-scan method: the index finds the memories for the longer words, and the short word ("io", "id", "k8") still counts toward the ranking. Only a query made entirely of short words uses the previous method. A query with several very common words is ranked through the index too, in two bounded passes (memories holding every word first, then the best matches for any of them), so an old memory that matches only on those words is found however large the brain grows; before 3.7.0 such a query was answered from only the newest 500 matches. If a single very common word matches more memories than the index can rank cheaply, or the bounded passes find nothing, recall falls back to the previous method for that query. And if the index is not built yet for a given brain, or a read against it fails for any reason, recall transparently falls back to the same full-scan method that has always been there.
 
-Measured on the same brain at two sizes: a specific-word search reads on the order of a hundred rows (66-193) whether the brain holds 5,700 or 20,700 memories, flat, because the index's cost tracks how many memories match, not how many exist. The previous method read everything: 20,000-41,000 rows at the larger size. That is roughly 200-300x cheaper today, and the gap widens as the brain grows. A query that leans on a very common word costs more, and even after routing to the cheaper of the two methods it is still about 60% cheaper at 20,700 memories than a full scan, though unlike a specific-word search, that cost grows with the brain rather than staying flat. Saving a memory costs one small extra row write, for the per-workspace memory counter distillation relies on rather than for the search index itself, whose write was already part of the cost: seven rows instead of six.
+Measured on the same brain at two sizes: a specific-word search reads on the order of a hundred rows (66-193) whether the brain holds 5,700 or 20,700 memories, flat, because the index's cost tracks how many memories match, not how many exist. The previous method read everything: 20,000-41,000 rows at the larger size. That is roughly 200-300x cheaper today, and the gap widens as the brain grows. A query that leans on a very common word costs more, and at 20,700 memories it was still about 60% cheaper than a full scan, though unlike a specific-word search, that cost grows with the brain rather than staying flat. In 3.7.0 a search with a short word reads about half as many rows as before on a 20,000-memory test brain, and the average search about 11% fewer. Saving a memory costs one small extra row write, for the per-workspace memory counter distillation relies on rather than for the search index itself, whose write was already part of the cost: seven rows instead of six.
 
 The index is maintained without ever risking a save. If a write finds the index missing, it is recreated automatically; any other kind of index error disables syncing for it, non-destructively, until the nightly maintenance job repairs it. Either way the save itself always succeeds, and the previous full-scan method keeps working in the meantime. That nightly job also verifies the index against the real memory table, checks a rotating sample of rows for content drift, and rebuilds the index from scratch if something is actually broken.
 
 Semantic search, the memory graph, and all API and MCP tools and response shapes are unchanged; no client needs updating. An existing brain fills its index in over successive nights; see [How to Upgrade](How-to-Upgrade) for the schedule.
+
+### Questions phrased the way people and agents ask
+
+Many searches are not keywords but requests: "Tell me all about Dana" or "User wants to prepare for a meeting with Dana, what should I know about her?" Words that only frame the request (user, wants, should, know, tell, show, find, help, and similar) are not used as keyword search terms when the question has other terms, so a note that merely echoes the scaffolding never outranks the note about the subject. A search made only of such words still searches for them. A rare word in the question, such as a name, always reaches the ranking even when the rest of the question is made of very common words, and a single rare word on its own ("gatewright") ranks the memory that contains it first.
+
+Identifiers with underscores, such as `DATABASE_URL` and `ERR_TLS_90412`, are found. An identifier written directly next to Chinese, Japanese, or Korean text without a space, such as `SB-024の決定`, is searched as the whole identifier (`sb-024`), the same as when a space is typed (thanks to @oudouusa, #377).
+
+### Compute on brains with many long notes
+
+Recall used to read every candidate note in full just to see where the query's words sit in it, and the Worker paid to parse all of that text. The database now works out where each word sits and sends back only the candidate ids and a small per-word result, never the note text. On a synthetic test brain where one note in five is 20 to 100 KB, measured Worker CPU per search fell from about 90 ms (3.6.0) to about 11 ms; brains of ordinary short notes are unchanged (about 6 ms). That figure is CPU measured on a local test setup, response parsing included and time spent waiting on Cloudflare services excluded. It has not been measured on Cloudflare itself, and nothing here claims a particular plan's CPU limit is met. Searches also no longer ask for the same candidate rows twice when they plan two passes, and no longer spend an AI call guessing topic tags: tag matching is a plain comparison against the tags you already use.
 
 ---
 
@@ -47,6 +57,22 @@ The practical result: semantic search finds the right *topic*, time decay finds 
 This is especially powerful with the `append` workflow — update chunks get fresh timestamps, so they automatically outrank the original when you query for current information.
 
 Recency is the primary lever, but it isn't the only one. The final ranking also factors in how often an entry has been recalled, its importance score, and its contradiction track record (see [Contradiction-aware scoring](#contradiction-aware-scoring) below).
+
+---
+
+## Answer reranking (cross-encoder)
+
+After the steps above pick recall's candidates, an optional second ranking step re-reads the closest ones against your question and reorders them. It uses a cross-encoder, `bge-reranker-base` on Workers AI, which reads the question and each memory together instead of comparing two precomputed vectors. It sits after time decay and before the diversity pass.
+
+**When it runs.** `RERANK_MODE` is `auto` by default. In `auto` it runs only when it can change the answer: there are at least three candidates and the top two scores are within 15% of each other. When one candidate clearly leads, it is left alone. It never runs for a search that contains an identifier, because keyword search already answers those: a version (`v1.9`), a file name (`config.yaml`), a ticket number (`#149`), a digit next to a letter (`40mg`, `abc123`), an IP address, or a name with an underscore (`snake_case`). Ordinary prose does not count as an identifier: a sentence-final period, a plain number or year, and abbreviations like "e.g." do not stop it. `on` reranks every search with at least three candidates that has no identifier, and `off` never calls the model.
+
+**What it reads.** Up to 30 candidates go in one request, each as a short excerpt of at most 400 characters picked around the words of your question, together with a question capped at 256 characters. The model sees no other note text.
+
+**Measured effect.** On the evaluation set (about 1,700 synthetic questions, in 1,475 independent groups) the rank of the right answer improved clearly: MRR@10 rose by 0.058 (95% interval 0.049 to 0.067), most of all for searches built around a rare word (0.58 to 0.86) or a few common words (0.61 to 0.84). Questions worded completely differently from the memory improved only slightly. No kind of search we test got worse on average. In those tests it ran on about two searches in five.
+
+**Cost.** On average about 0.4 extra Workers AI calls and about 0.2 neurons per search, so 1,000 searches a day use about 200 of the free plan's 10,000 daily neurons. How long the model takes on Workers AI has not been measured yet; a search waits at most 1.5 seconds for it.
+
+**It switches itself off.** The model runs only after a self-check passes (repeated about weekly; the check fails if the model answers too slowly). If it errors or times out three times in a row, it is turned off for six hours until the self-check passes again. Whenever it is off, fails, or times out, search returns exactly the order it would have returned without it. Setting `RERANK_MODE` to `off` restores the previous ranking exactly. It is an admin setting in the config API; see [API Reference](API-Reference#get-config-patch-config-delete-configkey).
 
 ---
 
@@ -144,7 +170,7 @@ POST /append   →  D1 update (preserve + timestamp)  →  re-embed addition chu
 POST /update   →  D1 overwrite  →  re-embed  →  delete old vectors
 POST /share    →  move canonical row + edges  →  audit  →  restamp vector workspace
 GET  /list     →  identity-scoped D1 query (filterable by tag/time/workspace/author)
-GET  /recall   →  identity-scoped Vectorize search  →  time-decay rerank  →  MMR diversity rerank  →  optional graph-hop expansion  →  D1 hydrate  →  LLM insight
+GET  /recall   →  identity-scoped Vectorize search  →  time-decay rerank  →  cross-encoder rerank (auto)  →  MMR diversity rerank  →  optional graph-hop expansion  →  D1 hydrate  →  LLM insight
 POST /forget   →  D1 delete  →  Vectorize cleanup
 GET+POST /mcp  →  MCP server  →  same shared logic as the REST routes above
 GET  /         →  web dashboard (static HTML)
